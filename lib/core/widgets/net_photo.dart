@@ -105,6 +105,11 @@ class _NetPhotoState extends State<NetPhoto> {
 
   @override
   Widget build(BuildContext context) {
+    // Photos bundled with the app are named 'asset:path'.
+    if (widget.url.startsWith('asset:')) {
+      return Image.asset(widget.url.substring(6),
+          fit: widget.fit, filterQuality: FilterQuality.medium);
+    }
     final loading = widget.placeholder ??
         ColoredBox(color: context.aura.hairline.withValues(alpha: 0.6));
     if (_inTest) {

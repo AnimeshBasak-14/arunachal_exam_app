@@ -177,7 +177,8 @@ class ChapterScreen extends StatelessWidget {
         ? <String>[]
         : chapter.keyFacts.first.keys.toList();
     final photos = chapterPhotos[chapter.id] ?? const <ChapterPhoto>[];
-    final placed = placeInArticle(chapter.highlights, photos);
+    final layout = layoutPhotos(chapter.highlights, chapter.keyFacts, photos);
+    final placed = layout.inline;
     return StudyPage(
       title: chapter.category,
       track: 'gk',
@@ -226,25 +227,32 @@ class ChapterScreen extends StatelessWidget {
                   Expanded(child: Eyebrow(keys[1])),
                 ]),
               ),
-              for (final row in chapter.keyFacts) ...[
-                Divider(color: a.hairline),
-                Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                            child: Text(row[keys[0]] ?? '',
-                                style: AuraType.sans(14, a.ink,
-                                    weight: FontWeight.w500, height: 1.4))),
-                        const SizedBox(width: 12),
-                        Expanded(
-                            child: Text(row[keys[1]] ?? '',
-                                style: AuraType.sans(14, a.inkMuted,
-                                    height: 1.4))),
-                      ]),
-                ),
+              for (var ri = 0; ri < chapter.keyFacts.length; ri++) ...[
+                if (ri >= 0) ...[
+                  Divider(color: a.hairline),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 12),
+                    child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (layout.rows[ri] != null) ...[
+                            RowPhoto(
+                                photo: layout.rows[ri]!.first, all: photos),
+                            const SizedBox(width: 12),
+                          ],
+                          Expanded(
+                              child: Text(chapter.keyFacts[ri][keys[0]] ?? '',
+                                  style: AuraType.sans(14, a.ink,
+                                      weight: FontWeight.w500, height: 1.4))),
+                          const SizedBox(width: 12),
+                          Expanded(
+                              child: Text(chapter.keyFacts[ri][keys[1]] ?? '',
+                                  style: AuraType.sans(14, a.inkMuted,
+                                      height: 1.4))),
+                        ]),
+                  ),
+                ],
               ],
             ]),
           ),
@@ -252,7 +260,7 @@ class ChapterScreen extends StatelessWidget {
         if (photos.isNotEmpty) ...[
           const SizedBox(height: 22),
           Text(
-            'Photos from Wikimedia Commons. Tap one to see it full screen; the credit is under each.',
+            'Tap a photo to see it full screen. The credit is under each one.',
             style: AuraType.sans(12, a.inkFaint, height: 1.45),
           ),
         ],

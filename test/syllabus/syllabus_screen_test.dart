@@ -92,4 +92,15 @@ void main() {
     expect(find.textContaining('Photo:'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
+
+  for (final id in ['ch2', 'ch7', 'ch9', 'ch10', 'ch11']) {
+    testWidgets('chapter $id renders with its photos in place', (tester) async {
+      final ch = StateGkData.chapters.firstWhere((c) => c.id == id);
+      await pump(tester, ChapterScreen(chapter: ch));
+      expect(tester.takeException(), isNull);
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, -4000));
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

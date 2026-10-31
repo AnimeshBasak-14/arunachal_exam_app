@@ -13,8 +13,34 @@ class ChapterPhoto {
 
   /// Width of the original file in pixels.
   final int width;
+
+  /// For photos bundled with the app: the asset path. Their [path] is empty.
+  final String? asset;
+
+  /// For photos not on Commons: the page they came from.
+  final String? source;
+
+  /// Original height in pixels, known for bundled photos. Lets pages keep
+  /// the photo's own shape instead of cropping it.
+  final int? height;
   const ChapterPhoto(
-      this.path, this.caption, this.author, this.license, this.width);
+      this.path, this.caption, this.author, this.license, this.width,
+      {this.asset, this.source, this.height, this.near});
+
+  /// Where the photo belongs in its chapter: a piece of the paragraph it goes
+  /// after, or `row:Name` for a row of the key-facts table. When null, the
+  /// photo goes after the paragraph (or row) that names it most.
+  final String? near;
+
+  /// Old archive photographs (1930s to 1970s). They add context to a
+  /// topic and are not asked in exams.
+  bool get isArchive =>
+      asset != null &&
+      asset!.contains('assets/history/') &&
+      !asset!.contains('/map_');
+
+  /// Maps are shown whole, never cropped.
+  bool get isMap => asset != null && asset!.contains('/map_');
 
   static const _base = 'https://upload.wikimedia.org/wikipedia/commons';
 
@@ -33,7 +59,10 @@ class ChapterPhoto {
       _vector || const {'tif', 'tiff', 'webm', 'ogv'}.contains(_ext);
 
   /// The file's page on Wikimedia Commons (full credit and licence text).
-  String get page => 'https://commons.wikimedia.org/wiki/File:$_name';
+  /// Empty when a bundled photo has no known web page.
+  String get page =>
+      source ??
+      (asset != null ? '' : 'https://commons.wikimedia.org/wiki/File:$_name');
 
   String _thumb(int s) => switch (_ext) {
         'svg' => '$_base/thumb/$path/${s}px-$_name.png',
@@ -47,6 +76,7 @@ class ChapterPhoto {
   /// copy). Never asks for a copy wider than the original, which Wikimedia
   /// refuses.
   String url(int px) {
+    if (asset != null) return 'asset:$asset';
     final usable = [
       for (final s in steps)
         if (_vector || s < width) s
@@ -83,11 +113,14 @@ const chapterPhotos = <String, List<ChapterPhoto>>{
   ],
   "ch2": [
     ChapterPhoto("e/ee/Ita_Fort_01.JPG", "Ita Fort, Itanagar", "AshLin",
-        "CC BY-SA 4.0", 3648),
+        "CC BY-SA 4.0", 3648,
+        near: "capital shifted"),
     ChapterPhoto("d/d7/Malini_thaan_likabali_19.jpg", "Ruins at Malinithan",
-        "Nayan j Nath", "CC BY-SA 4.0", 4080),
+        "Nayan j Nath", "CC BY-SA 4.0", 4080,
+        near: "Bhismaka"),
     ChapterPhoto("e/e1/Ruins_of_Bishmak_Nagar_in_Arunachal_Pradesh.jpg",
-        "Ruins of Bhismaknagar", "Arunachal2007", "CC BY-SA 4.0", 2500),
+        "Ruins of Bhismaknagar", "Arunachal2007", "CC BY-SA 4.0", 2500,
+        near: "Bhismaka"),
     ChapterPhoto(
         "7/73/Parshuram_Kund_.jpg",
         "Parshuram Kund, a Hindu pilgrimage site",
@@ -100,8 +133,45 @@ const chapterPhotos = <String, List<ChapterPhoto>>{
         "Jyoti Chiring",
         "CC BY 4.0",
         2252),
-    ChapterPhoto("0/01/NEFA1961.png", "Districts of Arunachal Pradesh",
-        "Joy1963", "CC BY-SA 3.0", 1820),
+    ChapterPhoto("0/01/NEFA1961.png", "Map of NEFA, 1961", "Joy1963",
+        "CC BY-SA 3.0", 1820,
+        near: "renamed the area"),
+    ChapterPhoto(
+        "6/6f/Mojiriba.jpg",
+        "Moji Riba, freedom fighter of Dipa (as labelled on Wikimedia Commons)",
+        "Geri Koyu (uploader)",
+        "Public domain",
+        465),
+    ChapterPhoto(
+        '',
+        "Members of the Pradesh Council, constituted on 1 August 1972. It became the Legislative Assembly on 15 August 1975, and its members became MLAs.",
+        "The Arunachal Times",
+        "Used with credit",
+        827,
+        asset: "assets/people/council_1972_1a.jpg",
+        source:
+            "https://archive.arunachaltimes.in/index.php/2022/02/09/baton-passed-on-the-founding-fathers-of-arunachal-pradesh-ii/",
+        height: 432),
+    ChapterPhoto(
+        '',
+        "Chief Commissioner K. A. A. Raja (seated) with Chief Councillor P. K. Thungon and Pradesh Council members, 1972",
+        "The Arunachal Times",
+        "Used with credit",
+        591,
+        asset: "assets/people/council_1972_1b.jpg",
+        source:
+            "https://archive.arunachaltimes.in/index.php/2022/02/09/baton-passed-on-the-founding-fathers-of-arunachal-pradesh-ii/",
+        height: 445),
+    ChapterPhoto(
+        '',
+        "Folk dancers from NEFA at the Republic Day celebration, New Delhi, 1956",
+        "Facebook post",
+        "Used with credit",
+        590,
+        asset: "assets/history/nefa_folk_dancers_1956.jpg",
+        source: null,
+        height: 439,
+        near: "renamed the area"),
   ],
   "ch3": [
     ChapterPhoto("d/d9/The_buddist_monastry.jpg", "Tawang", "Kthatapalli",
@@ -140,6 +210,53 @@ const chapterPhotos = <String, List<ChapterPhoto>>{
         "Parliament of India, Lok Sabha",
         "GODL-India",
         251),
+    ChapterPhoto(
+        "9/9a/Bhishma_Narain_Singh_%28cropped%29.jpg",
+        "Bhishma Narain Singh, first Governor after statehood",
+        "CRCES1",
+        "CC BY 4.0",
+        269),
+    ChapterPhoto("4/47/R._D._Pradhan.jpg", "R. D. Pradhan, Governor 1987-1990",
+        "Vice President's Secretariat", "GODL-India", 268),
+    ChapterPhoto(
+        "b/b2/J._J._Singh_in_Delhi_in_2023_02.jpg",
+        "Gen. J. J. Singh (in 2023), the longest-serving Governor",
+        "Satdeep Gill",
+        "CC BY-SA 4.0",
+        4713),
+    ChapterPhoto(
+        "c/c4/The_Minister_of_State_for_Tourism_%28IC%29%2C_Shri_Alphons_Kannanthanam_meeting_the_Governor_of_Arunachal_Pradesh%2C_Brigadier_%28Retd.%29_%28Dr.%29_B.D._Mishra%2C_in_New_Delhi_on_July_31%2C_2018_%28cropped%29.JPG",
+        "Brig. (Dr.) B. D. Mishra, Governor 2017-2023",
+        "Ministry of Tourism",
+        "GODL-India",
+        483),
+    ChapterPhoto(
+        "2/23/Mukut_Mithi.jpg",
+        "Mukut Mithi, Chief Minister 1999-2003",
+        "Vice President's Secretariat",
+        "GODL-India",
+        174),
+    ChapterPhoto(
+        '',
+        "K. A. A. Raja, first Chief Commissioner and Lieutenant Governor (1972)",
+        "The Arunachal Times",
+        "Used with credit",
+        600,
+        asset: "assets/people/kaa_raja.jpg",
+        source:
+            "https://archive.arunachaltimes.in/index.php/2022/02/09/baton-passed-on-the-founding-fathers-of-arunachal-pradesh-ii/",
+        height: 656),
+    ChapterPhoto('', "Tomo Riba, second Chief Minister", "Source not confirmed",
+        "Used with credit", 467,
+        asset: "assets/people/tomo_riba_portrait.jpg",
+        source: null,
+        height: 656),
+    ChapterPhoto('', "Tomo Riba as a councillor in 1972", "The Arunachal Times",
+        "Used with credit", 440,
+        asset: "assets/people/tomo_riba.jpg",
+        source:
+            "https://archive.arunachaltimes.in/index.php/2022/02/09/baton-passed-on-the-founding-fathers-of-arunachal-pradesh-ii/",
+        height: 552),
   ],
   "ch5": [
     ChapterPhoto(
@@ -148,6 +265,42 @@ const chapterPhotos = <String, List<ChapterPhoto>>{
         "Prime Minister's Office",
         "GODL-India",
         517),
+    ChapterPhoto('', "Nokmey Namati, first Speaker of the Provisional Assembly",
+        "nlcbharat.org", "Used with credit", 453,
+        asset: "assets/people/nokmey_namati.jpg",
+        source: "https://nlcbharat.org/arunachal-pradesh-speakers/",
+        height: 400),
+    ChapterPhoto('', "T. L. Rajkumar, first Speaker of the State Assembly",
+        "nlcbharat.org", "Used with credit", 453,
+        asset: "assets/people/t_l_rajkumar.jpg",
+        source: "https://nlcbharat.org/arunachal-pradesh-speakers/",
+        height: 400),
+    ChapterPhoto('', "Kardo Nyigyor, Deputy Speaker", "Source not confirmed",
+        "Used with credit", 409,
+        asset: "assets/people/kardo_nyigyor.jpg", source: null, height: 488),
+    ChapterPhoto('', "Tesam Pongte, Speaker of the Legislative Assembly",
+        "Source not confirmed", "Used with credit", 310,
+        asset: "assets/people/tesam_pongte.jpg", source: null, height: 390),
+    ChapterPhoto(
+        '',
+        "Chow Khamoon Gohain (Namshum), first nominated MP from NEFA",
+        "The Arunachal Times",
+        "Used with credit",
+        472,
+        asset: "assets/people/chow_khamoon_gohain.jpg",
+        source:
+            "https://archive.arunachaltimes.in/index.php/2020/11/05/chow-khamoon-gohain-namshum-arunachals-first-mp-and-a-pioneer/",
+        height: 621),
+    ChapterPhoto('', "Tapir Gao, Lok Sabha member for Arunachal East",
+        "inpat.org", "Used with credit", 900,
+        asset: "assets/people/tapir_gao.jpg",
+        source: "https://inpat.org/",
+        height: 1200),
+    ChapterPhoto('', "Tai Tagak, Rajya Sabha member",
+        "PRS Legislative Research", "Used with credit", 577,
+        asset: "assets/people/tai_tagak.jpg",
+        source: "https://prsindia.org/mptrack/rajya-sabha/tai-tagak",
+        height: 734),
   ],
   "ch6": [
     ChapterPhoto(
@@ -188,6 +341,16 @@ const chapterPhotos = <String, List<ChapterPhoto>>{
         "Pfly",
         "CC BY-SA 3.0",
         1403),
+    ChapterPhoto('', "Map of the Siang valley and the McMahon Line",
+        "Claude Arpi", "Used with credit", 1406,
+        asset: "assets/history/map_siang.jpg",
+        source: "https://www.claudearpi.in/eastern-sector-maps/",
+        height: 1988),
+    ChapterPhoto('', "Map of the Subansiri valley and the McMahon Line",
+        "Claude Arpi", "Used with credit", 1800,
+        asset: "assets/history/map_subansiri.jpg",
+        source: "https://www.claudearpi.in/eastern-sector-maps/",
+        height: 1272),
   ],
   "ch7": [
     ChapterPhoto("2/23/Forest_snow_Namdapha_IMG_3373_04.jpg",
@@ -214,6 +377,9 @@ const chapterPhotos = <String, List<ChapterPhoto>>{
         "प्रथमेश ताम्हाणे",
         "CC BY-SA 4.0",
         6333),
+    ChapterPhoto("7/77/Daying_Ering_portrait.jpg", "Daying Ering",
+        "Parliament of India, Lok Sabha", "Public domain", 201,
+        near: "row:Daying Ering"),
   ],
   "ch8": [
     ChapterPhoto("7/76/Sarlyk_Yak2.jpg", "Yak, the source of Yak Churpi",
@@ -324,20 +490,205 @@ const chapterPhotos = <String, List<ChapterPhoto>>{
         "Traditional Khamti dress", "Himanidas55", "CC0", 3072),
     ChapterPhoto("2/2a/Tawang_Monastery_%28Tibetan_Buddhist%29.jpg",
         "Tawang Monastery", "Vikramjit Kakati", "CC BY-SA 4.0", 5346),
-    ChapterPhoto("f/fb/Flag_of_Donyi-Polo.svg", "Flag of the Donyi-Polo faith",
-        "MattT4545", "CC BY-SA 4.0", 1800),
     ChapterPhoto(
         "1/12/Ziro_Festival_of_Music_-_2019_%28Arunachal_Pradesh%29_%2848868771821%29.jpg",
         "Ziro Festival of Music",
         "Arun Katiyar",
         "CC BY-SA 2.0",
         5312),
+    ChapterPhoto(
+        '',
+        "Map of the tribes of the Arunachal region (Abor, Mishmi, Apatani, Dafla, Monpa)",
+        "Claude Arpi",
+        "Used with credit",
+        1800,
+        asset: "assets/history/map_tribes.jpg",
+        source: "https://www.claudearpi.in/eastern-sector-maps/",
+        height: 1273),
+    ChapterPhoto(
+        '',
+        "A young Nyishi girl from the Kamle River Valley, Subansiri region, about 1945",
+        "Being Nyishi (Facebook)",
+        "Used with credit",
+        526,
+        asset: "assets/history/nyishi_girl_kamle_1945.jpg",
+        source: null,
+        height: 701,
+        near: "Boori Boot"),
+    ChapterPhoto(
+        '',
+        "Negotiating a dispute between the Nyishi and Apatani, about 1945",
+        "Facebook post",
+        "Used with credit",
+        590,
+        asset: "assets/history/nyishi_apatani_dispute_1945_a.jpg",
+        source: null,
+        height: 380,
+        near: "Boori Boot"),
+    ChapterPhoto('', "The Nyishi and Apatani dispute meeting, about 1945",
+        "Facebook post", "Used with credit", 590,
+        asset: "assets/history/nyishi_apatani_dispute_1945_b.jpg",
+        source: null,
+        height: 381,
+        near: "Boori Boot"),
+    ChapterPhoto(
+        '',
+        "Villagers gathered for the Nyishi and Apatani dispute talks, about 1945",
+        "Facebook post",
+        "Used with credit",
+        590,
+        asset: "assets/history/nyishi_apatani_dispute_1945_c.jpg",
+        source: null,
+        height: 381,
+        near: "Boori Boot"),
+    ChapterPhoto('', "An Apatani ritual specialist, about 1940",
+        "SOAS Library (Furer-Haimendorf archive)", "Used with credit", 665,
+        asset: "assets/history/apatani_ritual_specialist_1940.jpg",
+        source:
+            "https://blogs.soas.ac.uk/archives/2014/06/29/the-photographs-of-christoph-von-furer-haimendorf/",
+        height: 1036,
+        near: "Dree"),
+    ChapterPhoto('', "The Apatani ropi ritual, 1978",
+        "SOAS Library (Furer-Haimendorf archive)", "Used with credit", 700,
+        asset: "assets/history/apatani_ropi_1978.jpg",
+        source:
+            "https://blogs.soas.ac.uk/archives/2014/06/29/the-photographs-of-christoph-von-furer-haimendorf/",
+        height: 461,
+        near: "Dree"),
+    ChapterPhoto(
+        '',
+        "Sherdukpen dancers performing the Aji Lhamu for J. P. Mills, Belsiri River, February 1944",
+        "SOAS Library (Furer-Haimendorf archive)",
+        "Used with credit",
+        303,
+        asset: "assets/history/sherdukpen_dancers_1944.jpg",
+        source:
+            "https://ethnoflorence.wordpress.com/category/collection-furer-haimendorf-photo-archive/page/3/",
+        height: 458,
+        near: "Losar"),
+    ChapterPhoto(
+        '',
+        "A group of Hill Miris (now called Nyishi) from the Kamla River valley, 1945",
+        "SOAS Library (Furer-Haimendorf archive)",
+        "Used with credit",
+        304,
+        asset: "assets/history/pasighat_hill_miri_group_1945.jpg",
+        source:
+            "https://pasighat.wordpress.com/2011/05/25/old-cultures-and-portraitstribes-of-arunachal-pradesh/",
+        height: 443,
+        near: "Boori Boot"),
+    ChapterPhoto('', "Portrait of a Digaru Mishmi woman, 1937",
+        "SOAS Library (Furer-Haimendorf archive)", "Used with credit", 306,
+        asset: "assets/history/pasighat_digaru_mishmi_woman_1937.jpg",
+        source:
+            "https://pasighat.wordpress.com/2011/05/25/old-cultures-and-portraitstribes-of-arunachal-pradesh/",
+        height: 445,
+        near: "Tamladu"),
+    ChapterPhoto(
+        '',
+        "A Sherdukpen dancer in a wooden mask, performing a yak dance, 1944",
+        "SOAS Library (Furer-Haimendorf archive)",
+        "Used with credit",
+        312,
+        asset: "assets/history/pasighat_sherdukpen_mask_dancer_1944.jpg",
+        source:
+            "https://pasighat.wordpress.com/2011/05/25/old-cultures-and-portraitstribes-of-arunachal-pradesh/",
+        height: 444,
+        near: "Losar"),
+    ChapterPhoto('', "An Apatani boy in a ritual procession led by a shaman",
+        "SOAS Library (Furer-Haimendorf archive)", "Used with credit", 301,
+        asset: "assets/history/pasighat_apatani_boy_procession.jpg",
+        source:
+            "https://pasighat.wordpress.com/2011/05/25/old-cultures-and-portraitstribes-of-arunachal-pradesh/",
+        height: 442,
+        near: "Dree"),
+    ChapterPhoto('', "The leader of the Sherdukpen Sat Rajas (Seven Kings)",
+        "SOAS Library (Furer-Haimendorf archive)", "Used with credit", 308,
+        asset: "assets/history/pasighat_sherdukpen_sat_raja_leader.jpg",
+        source:
+            "https://pasighat.wordpress.com/2011/05/25/old-cultures-and-portraitstribes-of-arunachal-pradesh/",
+        height: 448,
+        near: "Losar"),
+    ChapterPhoto('', "Portrait of a Wancho man, Mintong, Tirap district, 1962",
+        "SOAS Library (Furer-Haimendorf archive)", "Used with credit", 307,
+        asset: "assets/history/pasighat_wancho_man_1962.jpg",
+        source:
+            "https://pasighat.wordpress.com/2011/05/25/old-cultures-and-portraitstribes-of-arunachal-pradesh/",
+        height: 448,
+        near: "Oriah"),
+    ChapterPhoto('', "Portrait of a Wancho girl, 1962",
+        "SOAS Library (Furer-Haimendorf archive)", "Used with credit", 306,
+        asset: "assets/history/pasighat_wancho_girl_1962.jpg",
+        source:
+            "https://pasighat.wordpress.com/2011/05/25/old-cultures-and-portraitstribes-of-arunachal-pradesh/",
+        height: 442,
+        near: "Oriah"),
+    ChapterPhoto('', "An Apatani man having his first photograph taken, 1962",
+        "SOAS Library (Furer-Haimendorf archive)", "Used with credit", 311,
+        asset: "assets/history/pasighat_apatani_man_1962.jpg",
+        source:
+            "https://pasighat.wordpress.com/2011/05/25/old-cultures-and-portraitstribes-of-arunachal-pradesh/",
+        height: 444,
+        near: "Dree"),
+    ChapterPhoto('', "Portrait of a Minyong Adi man, 1937",
+        "SOAS Library (Furer-Haimendorf archive)", "Used with credit", 311,
+        asset: "assets/history/pasighat_minyong_adi_man_1937.jpg",
+        source:
+            "https://pasighat.wordpress.com/2011/05/25/old-cultures-and-portraitstribes-of-arunachal-pradesh/",
+        height: 443,
+        near: "Solung"),
+    ChapterPhoto('', "Portrait of a Minyong Adi woman, 1937",
+        "SOAS Library (Furer-Haimendorf archive)", "Used with credit", 313,
+        asset: "assets/history/pasighat_minyong_adi_woman_1937.jpg",
+        source:
+            "https://pasighat.wordpress.com/2011/05/25/old-cultures-and-portraitstribes-of-arunachal-pradesh/",
+        height: 444,
+        near: "Solung"),
+    ChapterPhoto(
+        '',
+        "A Minyong Adi woman carrying a child, Rengin village, East Siang",
+        "SOAS Library (Furer-Haimendorf archive)",
+        "Used with credit",
+        313,
+        asset: "assets/history/pasighat_minyong_adi_woman_child.jpg",
+        source:
+            "https://pasighat.wordpress.com/2011/05/25/old-cultures-and-portraitstribes-of-arunachal-pradesh/",
+        height: 443,
+        near: "Solung"),
+    ChapterPhoto('', "A Minyong Adi woman shaman of the Siang river area",
+        "SOAS Library (Furer-Haimendorf archive)", "Used with credit", 313,
+        asset: "assets/history/pasighat_minyong_adi_shaman_woman.jpg",
+        source:
+            "https://pasighat.wordpress.com/2011/05/25/old-cultures-and-portraitstribes-of-arunachal-pradesh/",
+        height: 451,
+        near: "Solung"),
+    ChapterPhoto(
+        '',
+        "A Minyong Adi man smoking a pipe, Rengin village, East Siang",
+        "SOAS Library (Furer-Haimendorf archive)",
+        "Used with credit",
+        312,
+        asset: "assets/history/pasighat_minyong_adi_man_pipe.jpg",
+        source:
+            "https://pasighat.wordpress.com/2011/05/25/old-cultures-and-portraitstribes-of-arunachal-pradesh/",
+        height: 448,
+        near: "Solung"),
+    ChapterPhoto('', "A Minyong Adi shaman, East Siang",
+        "SOAS Library (Furer-Haimendorf archive)", "Used with credit", 306,
+        asset: "assets/history/pasighat_minyong_adi_shaman_man.jpg",
+        source:
+            "https://pasighat.wordpress.com/2011/05/25/old-cultures-and-portraitstribes-of-arunachal-pradesh/",
+        height: 442,
+        near: "Solung"),
   ],
   "ch10": [
     ChapterPhoto("4/44/Dikrong_river_near_Itanagar.jpg", "Papum Pare district",
         "Mrkrish", "CC BY-SA 3.0", 3872),
     ChapterPhoto("2/28/Dibang_valley_%287453899412%29.jpg",
         "Dibang Valley district", "goldentakin", "CC BY 2.0", 1816),
+    ChapterPhoto("f/fb/Flag_of_Donyi-Polo.svg", "Flag of the Donyi-Polo faith",
+        "MattT4545", "CC BY-SA 4.0", 1800,
+        near: "Donyi-Polo"),
   ],
   "ch11": [
     ChapterPhoto("b/b9/Mamang_Dai.jpg", "Mamang Dai", "Gazal world",
@@ -350,10 +701,72 @@ const chapterPhotos = <String, List<ChapterPhoto>>{
         2087),
     ChapterPhoto("0/0f/Yeshe_Dorjee_Thongchi.jpg", "Yeshe Dorjee Thongchi",
         "Naba Kumar Chamuah", "CC BY-SA 4.0", 180),
-    ChapterPhoto("7/77/Daying_Ering_portrait.jpg", "Daying Ering",
-        "Parliament of India, Lok Sabha", "Public domain", 201),
     ChapterPhoto("2/2a/Tawang_Monastery_%28Tibetan_Buddhist%29.jpg",
         "Tawang Monastery", "Vikramjit Kakati", "CC BY-SA 4.0", 5346),
+    ChapterPhoto(
+        "7/78/Lummer_Dai.jpg", "Lummer Dai, author", "Lummer Dai", "CC0", 1059),
+    ChapterPhoto('', "Indra Mallo Tana, first woman IAS officer from Arunachal",
+        "Source not confirmed", "Used with credit", 452,
+        asset: "assets/people/indra_mallo_tana.jpg", source: null, height: 678),
+    ChapterPhoto(
+        '',
+        "Jomin Tayeng, first direct-recruit IAS officer from Arunachal",
+        "Source not confirmed",
+        "Used with credit",
+        494,
+        asset: "assets/people/jomin_tayeng.jpg",
+        source: null,
+        height: 620),
+    ChapterPhoto(
+        '',
+        "Tine Mena on a summit, first woman from Northeast India on Everest",
+        "Facebook post",
+        "Used with credit",
+        1423,
+        asset: "assets/people/tine_mena.jpg",
+        source: null,
+        height: 2048),
+    ChapterPhoto('', "Kabak Yano on a summit, first Nyishi woman on Everest",
+        "Press Information Bureau", "Used with credit", 944,
+        asset: "assets/people/kabak_yano.jpg",
+        source: "https://pib.gov.in/",
+        height: 426),
+    ChapterPhoto('', "Sange Dorjee Thongdok, director of Crossing Bridges",
+        "Source not confirmed", "Used with credit", 950,
+        asset: "assets/people/sange_dorjee_thongdok.jpg",
+        source: null,
+        height: 360),
+    ChapterPhoto('', "Tapi Mra, first mountaineer from Arunachal on Everest",
+        "Source not confirmed", "Used with credit", 1000,
+        asset: "assets/people/tapi_mra.jpg", source: null, height: 1797),
+    ChapterPhoto('', "Bani Danggen, author of The Kebang", "Facebook post",
+        "Used with credit", 1030,
+        asset: "assets/people/bani_danggen.jpg",
+        source: null,
+        height: 1397,
+        near: "row:Bani Danggen"),
+    ChapterPhoto(
+        '',
+        "Dr. Joram Begi, State Chief Information Commissioner (2016)",
+        "Raj Bhavan, Itanagar",
+        "Used with credit",
+        560,
+        asset: "assets/people/joram_begi.jpg",
+        source: "https://arunachalgovernor.gov.in/html/events2016.htm",
+        height: 670,
+        near: "row:Joram Begi"),
+    ChapterPhoto('', "Tony Koyu, inventor of the Tani Lipi script",
+        "Source not confirmed", "Used with credit", 480,
+        asset: "assets/people/tony_koyu.jpg",
+        source: null,
+        height: 638,
+        near: "row:Tony Koyu"),
+    ChapterPhoto(
+        '', "Tawang monastery town", "Claude Arpi", "Used with credit", 1410,
+        asset: "assets/history/tawang_monastery_town.jpg",
+        source: "https://www.claudearpi.in/the-eastern-sector/",
+        height: 600,
+        near: "Largest Monastery"),
   ],
   "ch12": [
     ChapterPhoto("3/3b/Animal_mitochondrion_diagram_en.svg", "Mitochondrion",
@@ -454,6 +867,24 @@ const chapterPhotos = <String, List<ChapterPhoto>>{
         2608),
     ChapterPhoto("9/97/Nehru_in_the_Netherlands%2C_1957.jpg",
         "Jawaharlal Nehru", "Harry Pot", "CC0", 1536),
+    ChapterPhoto(
+        "5/54/A_O_Hume.jpg",
+        "A. O. Hume, founder of the Indian National Congress",
+        "Allan Octavian Hume",
+        "Public domain",
+        1157),
+    ChapterPhoto(
+        "4/4a/WCBonnerjee.jpg",
+        "W. C. Bonnerjee, president of the first Congress session",
+        "Unknown photographer",
+        "Public domain",
+        678),
+    ChapterPhoto(
+        "0/0d/George_Curzon2.jpg",
+        "Lord Curzon, who partitioned Bengal",
+        "George Grantham Bain Collection (Library of Co…",
+        "Public domain",
+        3813),
   ],
   "his2": [
     ChapterPhoto(
@@ -472,6 +903,35 @@ const chapterPhotos = <String, List<ChapterPhoto>>{
         "Public domain", 849),
     ChapterPhoto("d/d9/The_buddist_monastry.jpg", "Tawang", "Kthatapalli",
         "CC BY-SA 4.0", 2000),
+    ChapterPhoto('', "Survey map showing the McMahon Line", "Claude Arpi",
+        "Used with credit", 1200,
+        asset: "assets/history/map_mcmahon_line.jpg",
+        source: "https://www.claudearpi.in/eastern-sector-maps/",
+        height: 900),
+    ChapterPhoto('', "Map of Tawang, the Sela pass and the McMahon Line",
+        "Claude Arpi", "Used with credit", 1406,
+        asset: "assets/history/map_tawang.jpg",
+        source: "https://www.claudearpi.in/eastern-sector-maps/",
+        height: 1988),
+    ChapterPhoto(
+        '',
+        "Map of Walong, scene of the 1962 fighting, and the McMahon Line",
+        "Claude Arpi",
+        "Used with credit",
+        1800,
+        asset: "assets/history/map_walong.jpg",
+        source: "https://www.claudearpi.in/eastern-sector-maps/",
+        height: 1273),
+    ChapterPhoto(
+        '',
+        "The Dalai Lama in 1959, the year he entered India through Tawang in Arunachal Pradesh",
+        "Source not confirmed",
+        "Used with credit",
+        768,
+        asset: "assets/history/dalai_lama_1959.jpg",
+        source: null,
+        height: 955,
+        near: "Sino-Indian War"),
   ],
   "geo1": [
     ChapterPhoto("3/34/Ganges-Brahmaputra-Meghna_basins.jpg",
@@ -541,7 +1001,8 @@ const placePhotos = <String, ChapterPhoto>{
       "Ruins of Bhismaknagar",
       "Arunachal2007",
       "CC BY-SA 4.0",
-      2500),
+      2500,
+      near: "Bhismaka"),
   "Boleng": ChapterPhoto(
       "f/f3/Boleng~2.jpg", "Boleng", "Abhijit597", "CC BY-SA 4.0", 3726),
   "Bomdila": ChapterPhoto(
@@ -633,7 +1094,8 @@ const placePhotos = <String, ChapterPhoto>{
       "CC BY-SA 4.0",
       4304),
   "Malinithan": ChapterPhoto("d/d7/Malini_thaan_likabali_19.jpg",
-      "Ruins at Malinithan", "Nayan j Nath", "CC BY-SA 4.0", 4080),
+      "Ruins at Malinithan", "Nayan j Nath", "CC BY-SA 4.0", 4080,
+      near: "Bhismaka"),
   "Mayodia Pass": ChapterPhoto("5/5d/Mayodia_pass.jpg", "Mayodia Pass",
       "দিব্য দত্ত", "CC BY-SA 3.0", 3664),
   "Mechuka": ChapterPhoto("5/5e/Mechuka_overview_2.jpg", "Mechuka",

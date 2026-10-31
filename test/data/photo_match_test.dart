@@ -75,6 +75,45 @@ void main() {
   });
 
   group('card photos', () {
+    test('every card photo is random, public figures included', () {
+      var shown = 0, hidden = 0;
+      final day = DateTime(2026, 11, 2);
+      for (final t in LearnTopic.values) {
+        for (final c in learnDeck[t]!) {
+          if (photoForCard(c) == null) continue;
+          if (photoToShow(c, now: day) == null) {
+            hidden++;
+          } else {
+            shown++;
+          }
+        }
+      }
+      expect(shown, greaterThan(0));
+      expect(hidden, greaterThan(0));
+    });
+
+    test('Tomo Riba shows one of his two photos, fixed for the day', () {
+      final card = [for (final l in learnDeck.values) ...l].firstWhere(
+          (c) => photoForCard(c)?.caption.startsWith('Tomo Riba') ?? false);
+      final seen = <String>{};
+      for (var d = 0; d < 80; d++) {
+        final day = DateTime(2026, 1, 1).add(Duration(days: d));
+        final a = photoToShow(card, now: day);
+        expect(photoToShow(card, now: day), a, reason: 'stable within a day');
+        if (a != null) seen.add(a.caption);
+      }
+      expect(seen, hasLength(2));
+    });
+
+    test('the council group photo never lands on a single-topic card', () {
+      for (final t in LearnTopic.values) {
+        for (final c in learnDeck[t]!) {
+          final p = photoForCard(c);
+          expect(p?.asset ?? '', isNot(contains('council_1972')), reason: c.id);
+        }
+      }
+    });
+
     test('English and vocabulary cards never get one', () {
       for (final t in [LearnTopic.grammar, LearnTopic.vocab]) {
         for (final c in learnDeck[t]!) {

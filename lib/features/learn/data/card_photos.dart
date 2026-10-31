@@ -11,13 +11,17 @@ const photoChance = 0.65;
 
 /// Whether card [c] shows its photo today. Random, but fixed for the day so a
 /// card does not change when you swipe back to it.
-bool photoShownToday(LearnCard c, {DateTime? now}) {
-  final d = now ?? DateTime.now();
-  var h = 2166136261; // FNV-1a: the same on every run and device
-  for (final u in '${c.id}|${dayKey(d)}'.codeUnits) {
+bool photoShownToday(LearnCard c, {DateTime? now}) =>
+    math.Random(_seed(c.id, now)).nextDouble() < photoChance;
+
+/// A number that is the same all day for [key], then changes. FNV-1a, so it
+/// is the same on every run and device.
+int _seed(String key, DateTime? now) {
+  var h = 2166136261;
+  for (final u in '$key|${dayKey(now ?? DateTime.now())}'.codeUnits) {
     h = ((h ^ u) * 16777619) & 0x7fffffff;
   }
-  return math.Random(h).nextDouble() < photoChance;
+  return h;
 }
 
 final _chapterId = RegExp(r'^([a-z]+\d+)\.');
@@ -41,4 +45,16 @@ ChapterPhoto? photoForCard(LearnCard c) {
     ].join(' ');
     return photoForText(text, chapterId: _chapterId.firstMatch(c.id)?[1]);
   });
+}
+
+/// The photo to show on card [c] today, or null. Whether any photo shows is
+/// random (see [photoShownToday]). When a person has two photos, which one
+/// shows is random too, and fixed for the day.
+ChapterPhoto? photoToShow(LearnCard c, {DateTime? now}) {
+  if (!photoShownToday(c, now: now)) return null;
+  final p = photoForCard(c);
+  if (p == null) return null;
+  final same = samePerson(p);
+  if (same.length < 2) return p;
+  return same[_seed('${c.id}|pick', now) % same.length];
 }

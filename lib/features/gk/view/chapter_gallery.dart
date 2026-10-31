@@ -57,9 +57,44 @@ class ArticlePhotos extends StatelessWidget {
               image: _Frame(
                 height: 180,
                 photo: photos[i],
-                fit: _isSmall(photos[i]) ? BoxFit.contain : BoxFit.cover,
+                fit: (_isSmall(photos[i]) || photos[i].isMap)
+                    ? BoxFit.contain
+                    : BoxFit.cover,
                 decode: _px(context, 260),
               ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A small portrait beside a row of a key-facts table (an author, a
+/// sanctuary's namesake). Tap to see it full screen with its credit.
+class RowPhoto extends StatelessWidget {
+  final ChapterPhoto photo;
+  final List<ChapterPhoto> all;
+  const RowPhoto({super.key, required this.photo, required this.all});
+
+  @override
+  Widget build(BuildContext context) {
+    final a = context.aura;
+    return Semantics(
+      button: true,
+      label: 'Enlarge picture: ${photo.caption}',
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: () => openPhotoViewer(context, all, all.indexOf(photo)),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(AuraSpace.radiusS),
+          child: SizedBox(
+            width: 52,
+            height: 64,
+            child: ColoredBox(
+              color: a.bgTint,
+              child: NetPhoto(photo.url(_px(context, 52)),
+                  decodeWidth: _px(context, 52)),
             ),
           ),
         ),
@@ -83,6 +118,19 @@ void openPhotoViewer(
   ));
 }
 
+/// Small line under old archive photographs.
+class ArchiveNote extends StatelessWidget {
+  final Color color;
+  const ArchiveNote({super.key, required this.color});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(top: 3),
+        child: Text('Historical photograph · not asked in exams',
+            style: AuraType.sans(11, color, weight: FontWeight.w500)),
+      );
+}
+
 /// "Photo: author · licence", linking to the Commons page.
 class PhotoCredit extends StatelessWidget {
   final ChapterPhoto photo;
@@ -91,7 +139,7 @@ class PhotoCredit extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => InkWell(
-        onTap: () => openLink(context, photo.page),
+        onTap: photo.page.isEmpty ? null : () => openLink(context, photo.page),
         child: Text('Photo: ${photo.author} · ${photo.license}',
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
@@ -156,6 +204,7 @@ class _Captioned extends StatelessWidget {
                 weight: FontWeight.w500, height: 1.3)),
         const SizedBox(height: 2),
         PhotoCredit(photo),
+        if (photo.isArchive) ArchiveNote(color: a.review),
       ],
     );
   }
@@ -166,6 +215,11 @@ class _WidePhoto extends StatelessWidget {
   final VoidCallback onOpen;
   const _WidePhoto({required this.photo, required this.onOpen});
 
+  /// Bundled photos keep their own shape (within reason); the rest are 3:2.
+  double get _aspect => photo.height == null
+      ? 3 / 2
+      : (photo.width / photo.height!).clamp(0.7, 2.4);
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
         builder: (context, c) => _Captioned(
@@ -173,7 +227,8 @@ class _WidePhoto extends StatelessWidget {
           onOpen: onOpen,
           image: _Frame(
             photo: photo,
-            aspect: 3 / 2,
+            aspect: _aspect,
+            fit: photo.isMap ? BoxFit.contain : BoxFit.cover,
             decode: _px(context, c.maxWidth),
           ),
         ),
@@ -215,6 +270,7 @@ class _CompactPhoto extends StatelessWidget {
                     weight: FontWeight.w500, height: 1.35)),
             const SizedBox(height: 4),
             PhotoCredit(photo),
+            if (photo.isArchive) ArchiveNote(color: a.review),
           ]),
         ),
       ),
@@ -325,14 +381,17 @@ class _PhotoViewerState extends State<PhotoViewer> {
                     style: AuraType.sans(12.5, onDark.withValues(alpha: 0.75),
                         height: 1.4)),
                 const SizedBox(height: 4),
-                TextButton(
-                  style: TextButton.styleFrom(
-                      foregroundColor: onDark,
-                      padding: EdgeInsets.zero,
-                      alignment: Alignment.centerLeft),
-                  onPressed: () => openLink(context, p.page),
-                  child: const Text('Full credit on Wikimedia Commons'),
-                ),
+                if (p.page.isNotEmpty)
+                  TextButton(
+                    style: TextButton.styleFrom(
+                        foregroundColor: onDark,
+                        padding: EdgeInsets.zero,
+                        alignment: Alignment.centerLeft),
+                    onPressed: () => openLink(context, p.page),
+                    child: Text(p.asset == null
+                        ? 'Full credit on Wikimedia Commons'
+                        : 'Open the source page'),
+                  ),
                 if (widget.photos.length > 1)
                   Text('${_index + 1} of ${widget.photos.length}',
                       style:

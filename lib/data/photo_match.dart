@@ -200,6 +200,8 @@ ChapterPhoto? photoForText(String text, {String? chapterId}) {
   var bestScore = 0;
   void consider(Iterable<ChapterPhoto> list, int bonus) {
     for (final p in list) {
+      // Group photos name too many people and places to fit one card.
+      if (p.asset != null && p.asset!.contains('council_1972')) continue;
       final s = photoScore(p, text);
       if (s > 0 && s + bonus > bestScore) {
         best = p;
@@ -214,4 +216,88 @@ ChapterPhoto? photoForText(String text, {String? chapterId}) {
     if (e.key != chapterId) consider(e.value, 0);
   }
   return best;
+}
+
+/// Other photos of the same person as [p] (same chapter, same first two
+/// words of the caption), including [p] itself.
+List<ChapterPhoto> samePerson(ChapterPhoto p) {
+  String key(ChapterPhoto x) =>
+      x.caption.split(RegExp(r'[ ,]+')).take(2).join(' ').toLowerCase();
+  final k = key(p);
+  for (final list in chapterPhotos.values) {
+    if (list.contains(p)) {
+      return [
+        for (final x in list)
+          if (x == p || (x.asset != null && p.asset != null && key(x) == k)) x
+      ];
+    }
+  }
+  return [p];
+}
+
+/// Where a chapter's photos go: after paragraphs ([inline]) or beside rows of
+/// the key-facts table ([rows]). Keys are indexes.
+class ChapterLayout {
+  final Map<int, List<ChapterPhoto>> inline;
+  final Map<int, List<ChapterPhoto>> rows;
+  const ChapterLayout(this.inline, this.rows);
+}
+
+/// Puts each photo where it belongs:
+/// 1. where its own `near` says (a piece of a paragraph, or `row:Name`);
+/// 2. else after the paragraph that names it most, or beside the table row
+///    that names it more than any paragraph does;
+/// 3. else spread through the article.
+ChapterLayout layoutPhotos(List<String> paragraphs,
+    List<Map<String, String>> keyFacts, List<ChapterPhoto> photos) {
+  final inline = <int, List<ChapterPhoto>>{};
+  final rows = <int, List<ChapterPhoto>>{};
+  final rest = <ChapterPhoto>[];
+  final rowText = [for (final r in keyFacts) r.values.join(' ').toLowerCase()];
+
+  for (final p in photos) {
+    final near = p.near?.toLowerCase();
+    if (near != null) {
+      if (near.startsWith('row:')) {
+        final i = rowText.indexWhere((t) => t.contains(near.substring(4)));
+        if (i >= 0) {
+          (rows[i] ??= []).add(p);
+          continue;
+        }
+      } else {
+        final i = paragraphs.indexWhere((t) => t.toLowerCase().contains(near));
+        if (i >= 0) {
+          (inline[i] ??= []).add(p);
+          continue;
+        }
+      }
+    }
+    var pi = -1, ps = 0;
+    for (var i = 0; i < paragraphs.length; i++) {
+      final sc = photoScore(p, paragraphs[i]);
+      if (sc > ps) {
+        ps = sc;
+        pi = i;
+      }
+    }
+    var ri = -1, rs = 0;
+    for (var i = 0; i < rowText.length; i++) {
+      final sc = photoScore(p, rowText[i]);
+      if (sc > rs) {
+        rs = sc;
+        ri = i;
+      }
+    }
+    if (rs > ps) {
+      (rows[ri] ??= []).add(p);
+    } else if (ps > 0) {
+      (inline[pi] ??= []).add(p);
+    } else {
+      rest.add(p);
+    }
+  }
+  placeInArticle(paragraphs, rest).forEach((k, v) {
+    (inline[k] ??= []).addAll(v);
+  });
+  return ChapterLayout(inline, rows);
 }

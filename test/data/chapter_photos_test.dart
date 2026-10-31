@@ -1,5 +1,7 @@
+import 'dart:io';
 import 'package:arunachal_exam_app/data/chapter_photos.dart';
 import 'package:arunachal_exam_app/data/national_gk_data.dart';
+import 'package:arunachal_exam_app/data/photo_match.dart';
 import 'package:arunachal_exam_app/data/state_gk_data.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -41,13 +43,24 @@ void main() {
     for (final e in all.entries) {
       for (final p in e.value) {
         final who = '${e.key}: ${p.caption}';
-        expect(p.url(960), startsWith('https://upload.wikimedia.org/'),
-            reason: who);
+        if (p.asset == null) {
+          expect(p.url(960), startsWith('https://upload.wikimedia.org/'),
+              reason: who);
+        } else {
+          // Bundled photos: the file exists and the source is credited.
+          expect(File(p.asset!).existsSync(), isTrue, reason: who);
+          expect(p.source == null || p.source!.startsWith('https://'), isTrue,
+              reason: who);
+        }
         expect(p.width, greaterThan(100), reason: who);
         expect(p.caption.trim(), isNotEmpty, reason: who);
         expect(p.author.trim(), isNotEmpty, reason: who);
-        expect(free, contains(p.license), reason: who);
-        expect(p.page, startsWith('https://commons.wikimedia.org/wiki/File:'),
+        expect(free.contains(p.license) || p.asset != null, isTrue,
+            reason: who);
+        expect(
+            p.asset != null ||
+                p.page.startsWith('https://commons.wikimedia.org/wiki/File:'),
+            isTrue,
             reason: who);
       }
     }
@@ -55,7 +68,7 @@ void main() {
 
   test('no chapter repeats a picture', () {
     for (final e in chapterPhotos.entries) {
-      final urls = e.value.map((p) => p.path).toList();
+      final urls = e.value.map((p) => p.asset ?? p.path).toList();
       // The same photo may deliberately appear under two captions (for
       // example a tribe in two sections), but never twice in a row.
       for (int i = 1; i < urls.length; i++) {
@@ -71,9 +84,172 @@ void main() {
       expect(captions, contains(tribe));
     }
     // Festivals, faith and places, not only portraits.
-    for (final word in ['festival', 'monastery', 'donyi-polo']) {
+    for (final word in ['festival', 'monastery']) {
       expect(captions, contains(word));
     }
+  });
+
+  test('every Governor and Chief Minister has a photo', () {
+    final captions = chapterPhotos['ch4']!.map((p) => p.caption).join(' | ');
+    // The whole roster in chapter 4.
+    for (final name in [
+      'Bhishma Narain Singh',
+      'Pradhan',
+      'J. J. Singh',
+      'Mishra',
+      'Parnaik',
+      'Thungon',
+      'Apang',
+      'Mithi',
+      'K. A. A. Raja',
+      'Tomo Riba',
+      'Dorjee Khandu',
+      'Tuki',
+      'Pema Khandu',
+    ]) {
+      expect(captions, contains(name));
+    }
+  });
+
+  test('Chow Khamoon Gohain and Tapir Gao have their photos', () {
+    final captions = chapterPhotos['ch5']!.map((p) => p.caption).join(' | ');
+    expect(captions, contains('Chow Khamoon Gohain'));
+    expect(captions, contains('Tapir Gao'));
+    for (final name in [
+      'Kardo Nyigyor',
+      'Nokmey Namati',
+      'T. L. Rajkumar',
+      'Tesam Pongte',
+      'Tai Tagak'
+    ]) {
+      expect(captions, contains(name));
+    }
+    final ch11 = chapterPhotos['ch11']!.map((p) => p.caption).join(' | ');
+    for (final name in [
+      'Sange Dorjee Thongdok',
+      'Tapi Mra',
+      'Indra Mallo Tana',
+      'Jomin Tayeng',
+      'Tine Mena',
+      'Kabak Yano',
+    ]) {
+      expect(ch11, contains(name));
+    }
+  });
+
+  test('bundled maps are shown whole and every bundled photo has a size', () {
+    final bundled = [
+      for (final l in chapterPhotos.values)
+        for (final p in l)
+          if (p.asset != null) p
+    ];
+    expect(bundled, isNotEmpty);
+    for (final p in bundled) {
+      expect(p.height, isNotNull, reason: p.caption);
+      expect(p.width, greaterThan(100), reason: p.caption);
+    }
+    final maps = bundled.where((p) => p.isMap).toList();
+    expect(maps.length, greaterThanOrEqualTo(5));
+    expect(chapterPhotos['his2']!.where((p) => p.isMap), isNotEmpty);
+    expect(chapterPhotos['ch9']!.where((p) => p.isMap), isNotEmpty);
+  });
+
+  group('placement', () {
+    final chapters = [...StateGkData.chapters, ...NationalGkData.chapters];
+    StateGkChapter chapter(String id) => chapters.firstWhere((c) => c.id == id);
+
+    /// Index of the paragraph a photo with this caption follows.
+    int? paragraphOf(String id, String caption) {
+      final ch = chapter(id);
+      final layout = layoutPhotos(
+          ch.highlights, ch.keyFacts, chapterPhotos[id] ?? const []);
+      for (final e in layout.inline.entries) {
+        if (e.value.any((p) => p.caption.contains(caption))) return e.key;
+      }
+      return null;
+    }
+
+    int? rowOf(String id, String caption) {
+      final ch = chapter(id);
+      final layout = layoutPhotos(
+          ch.highlights, ch.keyFacts, chapterPhotos[id] ?? const []);
+      for (final e in layout.rows.entries) {
+        if (e.value.any((p) => p.caption.contains(caption))) return e.key;
+      }
+      return null;
+    }
+
+    test('every photo that says where it goes finds that place', () {
+      for (final e in chapterPhotos.entries) {
+        final ch = chapter(e.key);
+        for (final p in e.value) {
+          final near = p.near;
+          if (near == null) continue;
+          final found = near.startsWith('row:')
+              ? ch.keyFacts.any((r) => r.values
+                  .join(' ')
+                  .toLowerCase()
+                  .contains(near.substring(4).toLowerCase()))
+              : ch.highlights
+                  .any((h) => h.toLowerCase().contains(near.toLowerCase()));
+          expect(found, isTrue, reason: '${e.key}: ${p.caption} -> $near');
+        }
+      }
+    });
+
+    test('tribal archive portraits sit with their tribe', () {
+      final ch = chapter('ch9');
+      String at(String caption) =>
+          ch.highlights[paragraphOf('ch9', caption)!].split(':').first;
+      expect(at('Minyong Adi man, 1937'), 'Solung');
+      expect(at('Apatani ritual specialist'), 'Dree');
+      expect(at('Wancho man'), 'Oriah');
+      expect(at('Digaru Mishmi woman'), 'Tamladu');
+      expect(at('Sherdukpen dancers'), 'Losar');
+      expect(at('Hill Miris'), 'Boori Boot');
+    });
+
+    test('history photos sit with their story', () {
+      final dalai = paragraphOf('his2', 'Dalai Lama')!;
+      expect(chapter('his2').highlights[dalai], contains('Sino-Indian War'));
+      final nefa = chapter('ch2').highlights[paragraphOf('ch2', 'NEFA, 1961')!];
+      expect(nefa, contains('NEFA'));
+      expect(chapter('ch2').highlights[paragraphOf('ch2', 'Bhismaknagar')!],
+          contains('Bhismaka'));
+    });
+
+    test('authors sit on their own row of the authors table', () {
+      for (final name in ['Bani Danggen', 'Joram Begi', 'Tony Koyu']) {
+        final i = rowOf('ch11', name);
+        expect(i, isNotNull, reason: name);
+        expect(chapter('ch11').keyFacts[i!].values.join(' '), contains(name));
+      }
+    });
+
+    test(
+        'Daying Ering is with his memorial sanctuary, the Donyi-Polo flag '
+        'with the religion figures', () {
+      expect(rowOf('ch7', 'Daying Ering'), isNotNull);
+      expect(chapterPhotos['ch11']!.any((p) => p.caption.contains('Daying')),
+          isFalse);
+      final flag = paragraphOf('ch10', 'Donyi-Polo');
+      expect(chapter('ch10').highlights[flag!], contains('Donyi-Polo'));
+    });
+
+    test('no archive photograph is left in a chapter it does not belong to',
+        () {
+      for (final e in chapterPhotos.entries) {
+        for (final p in e.value.where((p) => p.isArchive)) {
+          expect(['ch2', 'ch9', 'ch11', 'his2'], contains(e.key),
+              reason: p.caption);
+        }
+      }
+      expect(
+          chapterPhotos.values
+              .expand((l) => l)
+              .any((p) => p.caption.contains('Betty')),
+          isFalse);
+    });
   });
 
   test('the state symbols are right', () {

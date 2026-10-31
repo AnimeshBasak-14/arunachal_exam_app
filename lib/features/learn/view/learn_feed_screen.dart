@@ -190,9 +190,7 @@ class _LearnFeedScreenState extends ConsumerState<LearnFeedScreen> {
                   return _CardPage(
                     key: ValueKey('$i-${_feed[i].id}'),
                     card: _feed[i],
-                    photo: photoShownToday(_feed[i])
-                        ? photoForCard(_feed[i])
-                        : null,
+                    photo: photoToShow(_feed[i]),
                     saved: progress.saved.contains(_feed[i].id),
                     onSave: () => ref
                         .read(learnProgressProvider.notifier)
