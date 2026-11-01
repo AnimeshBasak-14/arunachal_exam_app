@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -25,12 +26,16 @@ class LearnFeedScreen extends ConsumerStatefulWidget {
   final int? limit;
   final bool preferUnknown;
 
+  /// Practise one article only: just the cards made from this chapter.
+  final String? chapterId;
+
   const LearnFeedScreen({
     super.key,
     this.topics = const {},
     this.savedOnly = false,
     this.limit,
     this.preferUnknown = true,
+    this.chapterId,
   });
 
   @override
@@ -56,6 +61,10 @@ class _LearnFeedScreenState extends ConsumerState<LearnFeedScreen> {
     final seed = day.year * 1000 + day.month * 40 + day.day;
     var feed = buildFeed(_topics.isEmpty ? LearnTopic.values.toSet() : _topics,
         seed: seed);
+    final chapter = widget.chapterId;
+    if (chapter != null) {
+      feed = feed.where((c) => c.id.startsWith('$chapter.')).toList();
+    }
     if (widget.savedOnly) {
       final saved = ref.read(learnProgressProvider).saved;
       feed = feed.where((c) => saved.contains(c.id)).toList();
@@ -222,22 +231,42 @@ class _LearnFeedScreenState extends ConsumerState<LearnFeedScreen> {
                           onPressed: () => context.pop(),
                         ),
                         Expanded(
-                          child: widget.limit != null
+                          child: widget.chapterId != null
                               ? Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     Text(
-                                        _topics.isNotEmpty
-                                            ? _topics.first.label
-                                            : 'Learn',
+                                        chapterName(widget.chapterId!) ??
+                                            'Learn',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
                                         style: AuraType.serif(19, a.ink)),
-                                    Text('$_page of ${widget.limit} done',
+                                    Text('Practising this article only',
                                         style: AuraType.sans(12.5, a.inkMuted)),
                                   ],
                                 )
-                              : Text(widget.savedOnly ? 'Saved cards' : 'Learn',
-                                  style: AuraType.serif(20, a.ink)),
+                              : widget.limit != null
+                                  ? Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                            _topics.isNotEmpty
+                                                ? _topics.first.label
+                                                : 'Learn',
+                                            style: AuraType.serif(19, a.ink)),
+                                        Text('$_page of ${widget.limit} done',
+                                            style: AuraType.sans(
+                                                12.5, a.inkMuted)),
+                                      ],
+                                    )
+                                  : Text(
+                                      widget.savedOnly
+                                          ? 'Saved cards'
+                                          : 'Learn',
+                                      style: AuraType.serif(20, a.ink)),
                         ),
                         if (progress.combo >= 2) ...[
                           Icon(CupertinoIcons.flame_fill,
@@ -255,7 +284,9 @@ class _LearnFeedScreenState extends ConsumerState<LearnFeedScreen> {
                             done: progress.today,
                             goal: ref.watch(dailyCardGoalProvider)),
                       ]),
-                      if (!widget.savedOnly && widget.limit == null)
+                      if (!widget.savedOnly &&
+                          widget.limit == null &&
+                          widget.chapterId == null)
                         MediaQuery.withClampedTextScaling(
                           maxScaleFactor: 1.15,
                           child: SizedBox(
@@ -399,10 +430,57 @@ class _CardPageState extends State<_CardPage>
   late final _burst = AnimationController(
       vsync: this, duration: const Duration(milliseconds: 650));
 
+  final _inner = ScrollController();
+  Drag? _handoff;
+
   @override
   void dispose() {
+    _handoff?.cancel();
+    _inner.dispose();
     _burst.dispose();
     super.dispose();
+  }
+
+  /// The card scrolls when it is taller than the screen (a photo and an
+  /// explanation after answering). Once it is scrolled to its top or bottom,
+  /// keep the same finger drag going on the feed's pager, so the next card
+  /// can be swiped from anywhere and not only from the margin.
+  bool _chainToPager(ScrollNotification n) {
+    if (n.metrics.axis != Axis.vertical || n.depth != 0) return false;
+    if (n is OverscrollNotification && n.dragDetails != null) {
+      final d = n.dragDetails!;
+      _handoff ??= context
+          .findAncestorStateOfType<ScrollableState>()
+          ?.position
+          .drag(
+              DragStartDetails(
+                  globalPosition: d.globalPosition,
+                  sourceTimeStamp: d.sourceTimeStamp),
+              () => _handoff = null);
+      _handoff?.update(DragUpdateDetails(
+          globalPosition: d.globalPosition,
+          sourceTimeStamp: d.sourceTimeStamp,
+          delta: Offset(0, -n.overscroll),
+          primaryDelta: -n.overscroll));
+    } else if (n is ScrollEndNotification && _handoff != null) {
+      final v = n.dragDetails?.velocity ?? Velocity.zero;
+      final h = _handoff!;
+      _handoff = null;
+      h.end(DragEndDetails(
+          velocity: v, primaryVelocity: n.dragDetails?.primaryVelocity));
+    }
+    return false;
+  }
+
+  /// After an answer adds a photo below the options, scroll it into view.
+  void _revealPhoto() {
+    if (widget.photo == null) return;
+    Future.delayed(const Duration(milliseconds: 320), () {
+      if (!mounted || !_inner.hasClients) return;
+      _inner.animateTo(_inner.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 350),
+          curve: Curves.easeOutCubic);
+    });
   }
 
   void _doubleTapSave() {
@@ -417,6 +495,7 @@ class _CardPageState extends State<_CardPage>
     right ? HapticFeedback.mediumImpact() : HapticFeedback.heavyImpact();
     setState(() => _picked = i);
     widget.onAnswered(right);
+    _revealPhoto();
   }
 
   @override
@@ -434,28 +513,33 @@ class _CardPageState extends State<_CardPage>
             padding:
                 EdgeInsets.fromLTRB(24, pad.top + 124, 72, pad.bottom + 40),
             child: Center(
-              child: SingleChildScrollView(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(children: [
-                      Tag(c.topic.label, color: a.accent),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(c.eyebrow.toUpperCase(),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: AuraType.eyebrow(a.inkFaint)),
-                      ),
-                    ]),
-                    const SizedBox(height: 18),
-                    switch (c.kind) {
-                      CardKind.fact => _fact(context, c),
-                      CardKind.quiz => _quiz(context, c),
-                      CardKind.flip => _flip(context, c),
-                    },
-                  ],
+              child: NotificationListener<ScrollNotification>(
+                onNotification: _chainToPager,
+                child: SingleChildScrollView(
+                  controller: _inner,
+                  physics: const ClampingScrollPhysics(),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(children: [
+                        Tag(c.topic.label, color: a.accent),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(c.eyebrow.toUpperCase(),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: AuraType.eyebrow(a.inkFaint)),
+                        ),
+                      ]),
+                      const SizedBox(height: 18),
+                      switch (c.kind) {
+                        CardKind.fact => _fact(context, c),
+                        CardKind.quiz => _quiz(context, c),
+                        CardKind.flip => _flip(context, c),
+                      },
+                    ],
+                  ),
                 ),
               ),
             ),

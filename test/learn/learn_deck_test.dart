@@ -40,4 +40,27 @@ void main() {
     final firstTen = feed.take(10).map((c) => c.topic).toSet();
     expect(firstTen.length, greaterThan(3));
   });
+
+  test('table questions are never a bare number or year', () {
+    final bare = [
+      for (final c in all)
+        if (c.id.contains('.t') &&
+            c.kind != CardKind.fact &&
+            !RegExp(r'[A-Za-z]{4,}').hasMatch(c.prompt))
+          '${c.id}: ${c.prompt}'
+    ];
+    expect(bare, isEmpty);
+  });
+
+  test('governor and chief minister years say which office', () {
+    final c = all.firstWhere((c) => c.id == 'ch4.t2');
+    expect(c.prompt, 'Who was Governor in 2008-2013?');
+    expect(all.firstWhere((c) => c.id == 'ch4.t6').prompt,
+        'Who was Chief Minister in 1980-1999?');
+  });
+
+  test('a chapter is named by its id', () {
+    expect(chapterName('ch4'), isNotNull);
+    expect(chapterName('nope'), isNull);
+  });
 }

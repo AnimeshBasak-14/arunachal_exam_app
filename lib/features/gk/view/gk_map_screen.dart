@@ -18,8 +18,8 @@ import '../../../core/utils/links.dart';
 import '../../../core/widgets/aura/aura_widgets.dart';
 import '../../../data/gk_places.dart';
 
-/// Google Maps, styled to the app palette. Google draws India's official
-/// boundaries for users in India. The API key comes from MAPS_API_KEY in
+/// Google Maps, styled to the app palette. Google's own borders are hidden
+/// and India's official outline is drawn instead. The API key comes from MAPS_API_KEY in
 /// android/local.properties (Android) and ios/Flutter/Secrets.xcconfig (iOS).
 final _outlineProvider = FutureProvider<List<List<LatLng>>>((ref) async {
   final raw = await rootBundle.loadString('assets/map/arunachal_outline.json');
@@ -82,13 +82,11 @@ String _mapStyle(Aura a, bool dark) {
     rule('landscape.natural.terrain', 'geometry', [
       {'color': dark ? '#111111' : '#e9eeec'}
     ]),
-    rule('administrative.country', 'geometry.stroke', [
-      {'color': hex(a.inkFaint)},
-      {'weight': 1}
-    ]),
-    rule('administrative.province', 'geometry.stroke', [
-      {'color': hex(a.inkFaint)},
-      {'weight': 0.6}
+    // Google's own borders differ from India's official one (and show a
+    // second, fainter line over Arunachal), so hide them all. The outline
+    // polygon below is the only boundary drawn.
+    rule('administrative', 'geometry', [
+      {'visibility': 'off'}
     ]),
   ]);
 }

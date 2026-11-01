@@ -89,6 +89,8 @@ flutter:
     - assets/map/
     - assets/people/
     - assets/history/
+    - assets/places/
+    - assets/photos/
 
   # assets/images/ holds the old welcome artwork; not bundled since the redesign.
   #   - images/a_dot_burr.jpeg

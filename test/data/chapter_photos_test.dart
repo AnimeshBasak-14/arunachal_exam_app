@@ -44,7 +44,10 @@ void main() {
       for (final p in e.value) {
         final who = '${e.key}: ${p.caption}';
         if (p.asset == null) {
-          expect(p.url(960), startsWith('https://upload.wikimedia.org/'),
+          // Bundled copy in assets/photos/, or Wikimedia as a fallback.
+          expect(p.url(960),
+              anyOf(startsWith('asset:assets/photos/'),
+                  startsWith('https://upload.wikimedia.org/')),
               reason: who);
         } else {
           // Bundled photos: the file exists and the source is credited.

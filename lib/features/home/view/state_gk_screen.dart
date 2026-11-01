@@ -184,7 +184,8 @@ class ChapterScreen extends StatelessWidget {
       track: 'gk',
       actions: [
         _PractiseButton(
-            onTap: () => context.push('/learn?topic=${_topic(chapter).name}')),
+            onTap: () => context.push(
+                '/learn?topic=${_topic(chapter).name}&chapter=${chapter.id}')),
       ],
       children: [
         Text(chapter.title.replaceFirst(RegExp(r'^\d+\.\s*'), ''),

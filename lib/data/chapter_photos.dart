@@ -3,6 +3,8 @@
 // License, public domain or India's open government licence). The app shows
 // "Photo: [author] · [licence]" and links to the file's page on Commons.
 
+import 'bundled_photos.dart';
+
 /// A photo from Wikimedia Commons.
 class ChapterPhoto {
   /// Path under /wikipedia/commons/, e.g. `3/31/Ziro_valley.jpg`.
@@ -77,6 +79,11 @@ class ChapterPhoto {
   /// refuses.
   String url(int px) {
     if (asset != null) return 'asset:$asset';
+    final local = bundledPhotos[path
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z0-9]+'), '_')
+        .replaceAll(RegExp(r'^_+|_+$'), '')];
+    if (local != null) return 'asset:assets/photos/$local';
     final usable = [
       for (final s in steps)
         if (_vector || s < width) s
@@ -186,8 +193,9 @@ const chapterPhotos = <String, List<ChapterPhoto>>{
         "8/8c/Along_Town.jpg", "Aalo", "Anu007bora", "CC BY-SA 4.0", 4752),
     ChapterPhoto("b/ba/Roing%2C_Arunachal.jpg", "Roing", "ঈশান জ্যোতি বৰা",
         "CC BY-SA 4.0", 3202),
-    ChapterPhoto("b/bd/Anini_%287453882254%29.jpg", "Anini", "goldentakin",
-        "CC BY 2.0", 1816),
+    ChapterPhoto('', "Anini, Dibang Valley", "Supplied by the app team",
+        "Used with credit", 1024,
+        asset: "assets/places/anini.jpg", height: 768),
   ],
   "ch4": [
     ChapterPhoto("2/2b/Pema_Khandu_in_2018.jpg", "Pema Khandu, Chief Minister",
@@ -616,13 +624,6 @@ const chapterPhotos = <String, List<ChapterPhoto>>{
             "https://pasighat.wordpress.com/2011/05/25/old-cultures-and-portraitstribes-of-arunachal-pradesh/",
         height: 448,
         near: "Oriah"),
-    ChapterPhoto('', "Portrait of a Wancho girl, 1962",
-        "SOAS Library (Furer-Haimendorf archive)", "Used with credit", 306,
-        asset: "assets/history/pasighat_wancho_girl_1962.jpg",
-        source:
-            "https://pasighat.wordpress.com/2011/05/25/old-cultures-and-portraitstribes-of-arunachal-pradesh/",
-        height: 442,
-        near: "Oriah"),
     ChapterPhoto('', "An Apatani man having his first photograph taken, 1962",
         "SOAS Library (Furer-Haimendorf archive)", "Used with credit", 311,
         asset: "assets/history/pasighat_apatani_man_1962.jpg",
@@ -703,8 +704,6 @@ const chapterPhotos = <String, List<ChapterPhoto>>{
         "Naba Kumar Chamuah", "CC BY-SA 4.0", 180),
     ChapterPhoto("2/2a/Tawang_Monastery_%28Tibetan_Buddhist%29.jpg",
         "Tawang Monastery", "Vikramjit Kakati", "CC BY-SA 4.0", 5346),
-    ChapterPhoto(
-        "7/78/Lummer_Dai.jpg", "Lummer Dai, author", "Lummer Dai", "CC0", 1059),
     ChapterPhoto('', "Indra Mallo Tana, first woman IAS officer from Arunachal",
         "Source not confirmed", "Used with credit", 452,
         asset: "assets/people/indra_mallo_tana.jpg", source: null, height: 678),
@@ -761,12 +760,6 @@ const chapterPhotos = <String, List<ChapterPhoto>>{
         source: null,
         height: 638,
         near: "row:Tony Koyu"),
-    ChapterPhoto(
-        '', "Tawang monastery town", "Claude Arpi", "Used with credit", 1410,
-        asset: "assets/history/tawang_monastery_town.jpg",
-        source: "https://www.claudearpi.in/the-eastern-sector/",
-        height: 600,
-        near: "Largest Monastery"),
   ],
   "ch12": [
     ChapterPhoto("3/3b/Animal_mitochondrion_diagram_en.svg", "Mitochondrion",
@@ -986,8 +979,9 @@ const chapterPhotos = <String, List<ChapterPhoto>>{
 const placePhotos = <String, ChapterPhoto>{
   "Aalo": ChapterPhoto(
       "8/8c/Along_Town.jpg", "Aalo", "Anu007bora", "CC BY-SA 4.0", 4752),
-  "Anini": ChapterPhoto("b/bd/Anini_%287453882254%29.jpg", "Anini",
-      "goldentakin", "CC BY 2.0", 1816),
+  "Anini": ChapterPhoto('', "Anini, Dibang Valley", "Supplied by the app team",
+      "Used with credit", 1024,
+      asset: "assets/places/anini.jpg", height: 768),
   "Basar, Arunachal Pradesh": ChapterPhoto(
       "6/66/Shiv_mandir_Villege_Basar_Arunachal_pradesh.jpg",
       "A Shiva temple at Basar village",

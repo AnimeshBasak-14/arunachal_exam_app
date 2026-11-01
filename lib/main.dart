@@ -354,6 +354,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             topics: topic == null ? const {} : {topic},
             savedOnly: q['saved'] == '1',
             limit: limit,
+            chapterId: q['chapter'],
           );
         },
       ),

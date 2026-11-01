@@ -33,6 +33,14 @@ extension LearnTopicLabel on LearnTopic {
 
 enum CardKind { fact, quiz, flip }
 
+/// The title of GK chapter [id], or null when there is none.
+String? chapterName(String id) {
+  for (final ch in [...StateGkData.chapters, ...NationalGkData.chapters]) {
+    if (ch.id == id) return ch.title.replaceFirst(RegExp(r'^\d+\.\s*'), '');
+  }
+  return null;
+}
+
 /// One screen of the Learn feed.
 class LearnCard {
   final String id;
@@ -256,7 +264,7 @@ List<LearnCard> _tableQuizzes(
             topic: topic,
             kind: CardKind.quiz,
             eyebrow: '$name · ${keys[1]}',
-            prompt: _unnumber(rows[i][keys[0]]!),
+            prompt: _ask(ch.id, i, keys[0], rows[i][keys[0]]!),
             options: opts,
             answer: opts.indexOf(answers[i]),
           );
@@ -267,7 +275,7 @@ List<LearnCard> _tableQuizzes(
           topic: topic,
           kind: CardKind.flip,
           eyebrow: '$name · ${keys[1]}',
-          prompt: _unnumber(rows[i][keys[0]]!),
+          prompt: _ask(ch.id, i, keys[0], rows[i][keys[0]]!),
           body: answers[i],
         ),
   ];
@@ -276,6 +284,19 @@ List<LearnCard> _tableQuizzes(
 /// Tables whose rows are different kinds of fact (a peak, a pass, a bridge),
 /// or whose answers repeat, so wrong options would give the answer away.
 const _mixedTables = {'ch4', 'ch6', 'ch8', 'ch10'};
+
+/// The question for table row [row]. A value that is only a number or a
+/// year ("55th (1986)", "2008-2013") means nothing on its own, so it gets
+/// its column name, and in the roster of Governors and Chief Ministers the
+/// office too.
+String _ask(String chapterId, int row, String column, String value) {
+  final v = _unnumber(value);
+  if (chapterId == 'ch4') {
+    return 'Who was ${row < 5 ? 'Governor' : 'Chief Minister'} in $v?';
+  }
+  if (RegExp(r'[A-Za-z]{4,}').hasMatch(v)) return v;
+  return '$column: $v';
+}
 
 String _unnumber(String s) => s.replaceFirst(RegExp(r'^\d+\.\s*'), '');
 
