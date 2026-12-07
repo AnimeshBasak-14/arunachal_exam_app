@@ -1,0 +1,17 @@
+{
+  "hosting": {
+    "site": "dawnlit-content",
+    "public": "public",
+    "ignore": ["**/.*"],
+    "headers": [
+      {
+        "source": "/img/**",
+        "headers": [{ "key": "Cache-Control", "value": "public, max-age=2592000" }]
+      },
+      {
+        "source": "/content/**",
+        "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+      }
+    ]
+  }
+}

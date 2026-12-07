@@ -3,6 +3,7 @@
 // License, public domain or India's open government licence). The app shows
 // "Photo: [author] · [licence]" and links to the file's page on Commons.
 
+import '../core/config/content_config.dart';
 import 'bundled_photos.dart';
 
 /// A photo from Wikimedia Commons.
@@ -25,6 +26,13 @@ class ChapterPhoto {
   /// Original height in pixels, known for bundled photos. Lets pages keep
   /// the photo's own shape instead of cropping it.
   final int? height;
+
+  /// "Photo: author · licence". The placeholder licence "Used with credit"
+  /// is left out.
+  String get credit => license == 'Used with credit' || license.isEmpty
+      ? 'Photo: $author'
+      : 'Photo: $author · $license';
+
   const ChapterPhoto(
       this.path, this.caption, this.author, this.license, this.width,
       {this.asset, this.source, this.height, this.near});
@@ -78,12 +86,20 @@ class ChapterPhoto {
   /// copy). Never asks for a copy wider than the original, which Wikimedia
   /// refuses.
   String url(int px) {
-    if (asset != null) return 'asset:$asset';
+    if (asset != null) {
+      return ContentConfig.online
+          ? ContentConfig.imageUrl(asset!)
+          : 'asset:$asset';
+    }
     final local = bundledPhotos[path
         .toLowerCase()
         .replaceAll(RegExp(r'[^a-z0-9]+'), '_')
         .replaceAll(RegExp(r'^_+|_+$'), '')];
-    if (local != null) return 'asset:assets/photos/$local';
+    if (local != null) {
+      return ContentConfig.online
+          ? ContentConfig.imageUrl('assets/photos/$local')
+          : 'asset:assets/photos/$local';
+    }
     final usable = [
       for (final s in steps)
         if (_vector || s < width) s
@@ -161,7 +177,7 @@ const chapterPhotos = <String, List<ChapterPhoto>>{
         height: 432),
     ChapterPhoto(
         '',
-        "Chief Commissioner K. A. A. Raja (seated) with Chief Councillor P. K. Thungon and Pradesh Council members, 1972",
+        "Chief Commissioner K. A. A. Raja (seated) with Chief Councillor P. K. Thungon and councillors Tadar Tang, Wangpha Lowang, Tomo Riba and Sobeng Tayeng, 1972",
         "The Arunachal Times",
         "Used with credit",
         591,
@@ -244,27 +260,11 @@ const chapterPhotos = <String, List<ChapterPhoto>>{
         "Vice President's Secretariat",
         "GODL-India",
         174),
-    ChapterPhoto(
-        '',
-        "K. A. A. Raja, first Chief Commissioner and Lieutenant Governor (1972)",
-        "The Arunachal Times",
-        "Used with credit",
-        600,
-        asset: "assets/people/kaa_raja.jpg",
-        source:
-            "https://archive.arunachaltimes.in/index.php/2022/02/09/baton-passed-on-the-founding-fathers-of-arunachal-pradesh-ii/",
-        height: 656),
     ChapterPhoto('', "Tomo Riba, second Chief Minister", "Source not confirmed",
         "Used with credit", 467,
         asset: "assets/people/tomo_riba_portrait.jpg",
         source: null,
         height: 656),
-    ChapterPhoto('', "Tomo Riba as a councillor in 1972", "The Arunachal Times",
-        "Used with credit", 440,
-        asset: "assets/people/tomo_riba.jpg",
-        source:
-            "https://archive.arunachaltimes.in/index.php/2022/02/09/baton-passed-on-the-founding-fathers-of-arunachal-pradesh-ii/",
-        height: 552),
   ],
   "ch5": [
     ChapterPhoto(
@@ -918,12 +918,13 @@ const chapterPhotos = <String, List<ChapterPhoto>>{
     ChapterPhoto(
         '',
         "The Dalai Lama in 1959, the year he entered India through Tawang in Arunachal Pradesh",
-        "Source not confirmed",
-        "Used with credit",
-        768,
+        "Unknown author",
+        "Public domain",
+        900,
         asset: "assets/history/dalai_lama_1959.jpg",
-        source: null,
-        height: 955,
+        source:
+            "https://commons.wikimedia.org/wiki/File:The_Dalai_Lama_arrives_in_India_in_1959.jpg",
+        height: 927,
         near: "Sino-Indian War"),
   ],
   "geo1": [

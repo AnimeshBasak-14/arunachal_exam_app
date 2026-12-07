@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -49,10 +50,12 @@ import 'features/account/view/account_screen.dart';
 import 'features/exam/data/attempt.dart';
 import 'features/exam/view/exam_screen.dart';
 import 'features/exam/view/result_screen.dart';
+import 'features/learn/data/learn_content.dart';
 import 'features/shell/view/app_shell.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  unawaited(loadLearnContent());
 
   try {
     if (kIsWeb) {

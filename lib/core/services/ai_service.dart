@@ -86,6 +86,10 @@ class AiService {
     }
 
     if (res.statusCode == 429) {
+      if (res.body.contains('daily_limit')) {
+        throw const AiException(
+            'You\'ve used today\'s tutor questions. They reset at midnight.');
+      }
       throw const AiException(
           'The tutor is busy right now. Try again in a minute.');
     }

@@ -34,9 +34,12 @@ void main() {
     }
   });
 
-  test('feed mixes topics and keeps every card', () {
+  test('feed mixes topics and never repeats a question', () {
     final feed = buildFeed(LearnTopic.values.toSet(), seed: 1);
-    expect(feed.length, all.length);
+    final prompts = feed.map((c) => c.prompt.toLowerCase().trim()).toList();
+    expect(prompts.toSet().length, prompts.length);
+    expect(feed.length, lessThanOrEqualTo(all.length));
+    expect(feed.length, greaterThan(all.length * 0.8));
     final firstTen = feed.take(10).map((c) => c.topic).toSet();
     expect(firstTen.length, greaterThan(3));
   });
@@ -62,5 +65,42 @@ void main() {
   test('a chapter is named by its id', () {
     expect(chapterName('ch4'), isNotNull);
     expect(chapterName('nope'), isNull);
+  });
+
+  test('every article has questions that name its own subject', () {
+    for (final id in [for (var i = 1; i <= 14; i++) 'ch$i']) {
+      final qs = all
+          .where((c) => c.id.startsWith('$id.') && c.kind != CardKind.fact)
+          .toList();
+      expect(qs.length, greaterThanOrEqualTo(8), reason: id);
+    }
+  });
+
+  test('no quiz gives away its answer by repeating it in the question', () {
+    for (final c in all.where(
+        (c) => RegExp(r'^(ch|pol|his|geo|eco|env)\d+\.a\d+$').hasMatch(c.id))) {
+      expect(c.prompt.contains(c.options[c.answer]), isFalse,
+          reason: '${c.id}: ${c.prompt}');
+    }
+  });
+
+  test('festivals are asked by tribe, by festival and by date', () {
+    String? q(String id) =>
+        all.where((c) => c.id == id).map((c) => c.prompt).firstOrNull;
+    expect(q('ch9.f4.tribe'), 'Which tribe celebrates Dree?');
+    expect(q('ch9.f4.fest'),
+        'Which of these festivals does the Apatani tribe celebrate?');
+    expect(q('ch9.f4.when'), 'When is Dree celebrated?');
+    expect(q('ch9.f4.date'), 'Which festival is celebrated on 5th July?');
+    // A tribe with two festivals never lists the other one as a wrong option.
+    final nyishi = all.firstWhere((c) => c.id == 'ch9.f3.fest');
+    expect(nyishi.options, isNot(contains('Nyokum-Yullo')));
+    expect(nyishi.options, isNot(contains('Longte Yullo')));
+  });
+
+  test('table questions say what they ask', () {
+    String q(String id) => all.firstWhere((c) => c.id == id).prompt;
+    expect(q('ch3.t1'), 'What is the headquarters of Anjaw district?');
+    expect(q('pol3.t3'), 'What did the 55th (1986) Amendment do?');
   });
 }

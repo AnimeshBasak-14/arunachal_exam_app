@@ -1,0 +1,45 @@
+{
+  "_about": "Hand-checked fixes applied on top of Clean_Master by preprocess_question_bank.py. Reviewed 2026-12-07 against the question images and the source keys. 'review' keeps the row out of the approved set until a person confirms it.",
+  "answers": {
+    "APSSB-LDCE-2025-CEM-1-25-Q034": {"answer": "d", "note": "R touches G, B, W and Y on the three cubes, so C is opposite R (key said W, which is adjacent)."},
+    "APSSB-CSLE-2023-MEM-7-23-Q079": {"answer": "d", "note": "AP = 4, OP = 3, so r = 5 cm; option d printed as '5m'.", "option_d": "5 cm"},
+
+    "APSSB-TRE-2025-IEM-25-Q019": {"answer": "b", "note": "Answer given as an image in the source; checked: mirror image of 6."},
+    "APSSB-TRE-2025-IEM-25-K-Q001": {"answer": "b", "note": "U-turn prohibited is the crossed U-arrow (b). The source answer image showed the No Entry sign (a), which is wrong."},
+    "APSSB-SRD-2025-GEM-25-Q044": {"answer": "c", "note": "Only c has its two shaded triangles not opposite each other."},
+    "APSSB-LDCE-2025-CEM-2-25-Q020": {"answer": "b", "note": "Mirror on the right: flag points left, circles at top-right, bottom-left and bottom-right."},
+    "APSSB-CSLE-2023-MEM-7-23-Q074": {"answer": "a", "note": "x + y = 2 cuts both axes at 2 (graph a)."},
+    "APSSB-CSLE-2024-JEM-9-24-Q027": {"answer": "d", "note": "Square/diamond alternate; next is the diamond with v.", "question_text": "Select the figure that will continue the series."},
+    "APSSB-CSLE-2024-JEM-9-24-Q028": {"answer": "b", "note": "5 down, 4 right, 4 down, 3 right, 3 down, so next is 2 right.", "question_text": "Select the figure that will continue the series."},
+    "APSSB-CSLE-2025-BEM-1-25-Q043": {"answer": "d", "note": "Triangle alternates left/right; next points left with M, N, K."},
+    "APSSB-CHSL-2024-IEM-8-24-Q050": {"answer": "c", "note": "Shirt within garment within clothes: three concentric circles."},
+
+    "APSSB-SRD-2026-CEM-26-Q033": {"answer": "b", "review": "Key taken from the source answer image; not independently solved."},
+    "APSSB-SRD-2026-CEM-26-Q039": {"answer": "c", "review": "Key taken from the source answer image; not independently solved."},
+    "APSSB-SRD-2025-GEM-25-Q038": {"answer": "a", "review": "Key taken from the source answer image; not independently solved."},
+    "APSSB-SRD-2025-GEM-25-Q040": {"answer": "d", "review": "Key taken from the source answer image; not independently solved."},
+    "APSSB-SRD-2025-GEM-25-Q041": {"answer": "c", "review": "Key taken from the source answer image; not independently solved."},
+    "APSSB-LDCE-2025-CEM-1-25-Q048": {"answer": "a", "review": "Key taken from the source answer image; not independently solved."},
+    "APSSB-LDCE-2025-CEM-2-25-Q015": {"answer": "a", "review": "Key taken from the source answer image; not independently solved."},
+    "APSSB-CSLE-2025-BEM-1-25-Q050": {"answer": "a", "review": "Key taken from the source answer image; not independently solved."},
+
+    "APSSB-LDCE-2025-CEM-1-25-Q033": {"answer": "c", "review": "The leaf turns 45 degrees each step, so the dot should end at the top (c). The source answer image shows d. Confirm with the official key."},
+    "APSSB-CSLE-2024-JEM-9-24-Q029": {"answer": "c", "review": "Lines add vertical, horizontal, vertical..., so the next has 3 vertical + 2 horizontal (c). The source answer image shows a. Confirm with the official key.", "question_text": "Select the figure that will continue the series."},
+    "APSSB-NMTE-2024-KEM-10-24-Q015": {"answer": "", "review": "The source answer image (c) repeats figure 4; series is ambiguous between a and b. Needs the official key."}
+  },
+  "review": {
+    "APSSB-TRE-2025-IEM-25-C-Q049": "Wrong image: it shows the seven-shapes figure from TRE Q020, not a traffic sign. Image removed; add the right sign.",
+    "APSSB-CGLE-2024-HEM-7-24-Q002": "Only option a has an image; options b, c and d images are missing.",
+    "APSSB-CSLE-2024-JEM-9-24-Q067": "Annual income is not given, so savings cannot be worked out. Missing data from the paper.",
+    "APSSB-CSLE-2025-BEM-1-25-Q072": "Pie charts give shares only; growth needs total sales for each year, which the question does not give.",
+    "APSSB-CSLE-2025-BEM-1-25-Q073": "Pie charts give shares only; the ratio needs total sales for each year, which the question does not give.",
+    "APSSB-CHSL-2024-IEM-8-24-Q057": "Total number of employees is not given.",
+    "APSSB-CGLE-2022-AEM-1-22-Q026": "'The team can ___ not play' has no clean answer; check the paper wording."
+  },
+  "question_text": {
+    "APSSB-CSLE-2025-EEM-1-25-Q052": "Find the value of the expression shown in the figure."
+  },
+  "remove_images": {
+    "APSSB-TRE-2025-IEM-25-C-Q049": ["question_image_url"]
+  }
+}

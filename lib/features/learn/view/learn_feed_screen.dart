@@ -63,7 +63,9 @@ class _LearnFeedScreenState extends ConsumerState<LearnFeedScreen> {
         seed: seed);
     final chapter = widget.chapterId;
     if (chapter != null) {
-      feed = feed.where((c) => c.id.startsWith('$chapter.')).toList();
+      feed = feed
+          .where((c) => c.id.startsWith('$chapter.') && c.kind != CardKind.fact)
+          .toList();
     }
     if (widget.savedOnly) {
       final saved = ref.read(learnProgressProvider).saved;
@@ -773,7 +775,7 @@ class _CardPageState extends State<_CardPage>
         GestureDetector(
           onTap: () {
             HapticFeedback.selectionClick();
-            setState(() => _flipped = true);
+            setState(() => _flipped = !_flipped);
           },
           child: AnimatedSwitcher(
             duration: const Duration(milliseconds: 380),
@@ -803,7 +805,10 @@ class _CardPageState extends State<_CardPage>
                             _flipped ? a.accent : a.ink,
                             height: 1.3)),
                     const SizedBox(height: 14),
-                    Text(_flipped ? c.prompt : 'Tap to reveal',
+                    Text(
+                        _flipped
+                            ? '${c.prompt}\nTap to see the question again'
+                            : 'Tap to reveal',
                         style: AuraType.sans(13, a.inkFaint)),
                   ],
                 ),

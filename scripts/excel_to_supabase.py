@@ -10,6 +10,15 @@ Handles:
 - Image uploading to Supabase Storage bucket 'question_assets' (STORAGE_BUCKET)
 - Mathematics formatting (LaTeX, Unicode, Image-Only)
 - Full relational integrity with graceful schema compatibility fallback
+
+Only rows marked publishable (publishable = YES, review_status = approved) are
+imported unless --include-unpublished is given, because the app shows every row
+it can read. review_status comes from the sheet; it is never forced to approved.
+
+  python scripts/excel_to_supabase.py ../Data/processed/import_ready.xlsx \
+      --images-dir ../Data/processed/images --purge
+
+--purge deletes every test, question, group and item first (take a backup).
 """
 
 import os
@@ -155,7 +164,39 @@ def compute_systematic_test_code(agency, exam_code, branch, year, paper_type, pa
     
     return "-".join(parts)
 
-def get_or_create_test(test_code, agency, branch, year, paper_type, exam_raw=None):
+REVIEW_STATUSES = ('approved', 'unreviewed', 'flagged', 'needs_ocr_rerun')
+_test_cache = {}
+
+
+def purge_all():
+    """Delete all question data. Child rows go by ON DELETE CASCADE."""
+    for table in ('items', 'tests', 'question_groups', 'questions'):
+        res = requests.delete(f"{SUPABASE_URL}/rest/v1/{table}?id=not.is.null",
+                              headers={**HEADERS, 'Prefer': 'return=minimal'})
+        if res.status_code not in (200, 204):
+            raise SystemExit(f"Purge of {table} failed: {res.status_code} {res.text}")
+        left = requests.get(f"{SUPABASE_URL}/rest/v1/{table}?select=id&limit=1", headers=HEADERS)
+        if left.status_code == 200 and left.json():
+            raise SystemExit(f"Purge of {table} left rows behind (check the key has delete rights).")
+        print(f"  [Purge] {table} emptied")
+
+
+def _num(v, default, cast=float):
+    try:
+        return cast(float(v))
+    except (TypeError, ValueError):
+        return default
+
+
+def get_or_create_test(test_code, agency, branch, year, paper_type, exam_raw=None, meta=None):
+    meta = meta or {}
+    if test_code in _test_cache:
+        return _test_cache[test_code]
+    _test_cache[test_code] = _get_or_create_test(test_code, agency, branch, year, paper_type, exam_raw, meta)
+    return _test_cache[test_code]
+
+
+def _get_or_create_test(test_code, agency, branch, year, paper_type, exam_raw, meta):
     # 1. Search by test_code or exam_code
     check_url = f"{SUPABASE_URL}/rest/v1/tests?or=(test_code.eq.{test_code},exam_code.eq.{test_code})&limit=1"
     r = requests.get(check_url, headers=HEADERS)
@@ -171,7 +212,8 @@ def get_or_create_test(test_code, agency, branch, year, paper_type, exam_raw=Non
 
     # 2. Create new test with taxonomy columns
     create_url = f"{SUPABASE_URL}/rest/v1/tests"
-    clean_title = f"{test_code} Official {paper_type} ({year})"
+    # Plain paper name; never call it "Official" (the app is not an APPSC/APSSB product).
+    clean_title = f"{meta.get('paper_title') or test_code} ({year})"
     payload = {
         'test_code': test_code,
         'agency_code': agency,
@@ -180,9 +222,9 @@ def get_or_create_test(test_code, agency, branch, year, paper_type, exam_raw=Non
         'year': int(year) if year else 2024,
         'paper_type': paper_type if paper_type else 'PYQ',
         'title': clean_title,
-        'duration_minutes': 120,
-        'marks_per_correct': 2.0,
-        'negative_marks': 0.5,
+        'duration_minutes': _num(meta.get('time_limit_mins'), 120, int),
+        'marks_per_correct': _num(meta.get('marks_per_correct'), 2.0),
+        'negative_marks': _num(meta.get('negative_marks'), 0.5),
         'is_published': True
     }
     
@@ -202,7 +244,27 @@ def main():
     parser = argparse.ArgumentParser(description="Ingest questions from Excel into Supabase with systematic taxonomy")
     parser.add_argument("excel_file", help="Path to .xlsx file")
     parser.add_argument("--images-dir", default="test_images", help="Folder containing diagrams/charts")
+    parser.add_argument("--include-unpublished", action="store_true",
+                        help="Also import rows not marked publishable (the app would show them)")
+    parser.add_argument("--purge", action="store_true",
+                        help="Delete all tests, questions, groups and items before importing")
+    parser.add_argument("--fresh", action="store_true",
+                        help="Skip the per-row 'already exists?' check and insert in batches")
     args = parser.parse_args()
+    fresh = args.fresh or args.purge
+    batch = []
+
+    def flush():
+        if not batch:
+            return 0
+        res = requests.post(f"{SUPABASE_URL}/rest/v1/questions",
+                            headers={**HEADERS, 'Prefer': 'return=minimal'}, json=batch)
+        if res.status_code not in (200, 201, 204):
+            raise SystemExit(f"Batch insert failed: {res.status_code} {res.text[:500]}")
+        n = len(batch)
+        batch.clear()
+        print(f"  [Batch] inserted {n} questions")
+        return n
 
     if not os.path.isfile(args.excel_file):
         print(f"Error: File not found: {args.excel_file}")
@@ -228,9 +290,12 @@ def main():
         sys.exit(1)
 
     print(f"\nProcessing {len(rows)-1} rows from '{args.excel_file}'...")
+    if args.purge:
+        purge_all()
 
     groups_cache = {}
     inserted_count = 0
+    skipped = 0
 
     for r_idx, row in enumerate(rows[1:], start=2):
         def get_val(col_name, default=""):
@@ -238,6 +303,18 @@ def main():
                 v = row[col_map[col_name]]
                 return "" if v is None else str(v).strip()
             return default
+
+        review_status = get_val('review_status', 'unreviewed').lower() or 'unreviewed'
+        if review_status not in REVIEW_STATUSES:
+            review_status = 'unreviewed'
+        if 'publishable' in col_map and get_val('publishable').upper() != 'YES':
+            review_status = 'unreviewed' if review_status == 'approved' else review_status
+            if not args.include_unpublished:
+                skipped += 1
+                continue
+        elif 'publishable' not in col_map and not args.include_unpublished and review_status != 'approved':
+            skipped += 1
+            continue
 
         agency = get_val('agency', 'APSSB').upper()
         exam_raw = get_val('exam_code')
@@ -290,7 +367,9 @@ def main():
         explanation = get_val('explanation', '')
         exp_img_file = get_val('explanation_image')
 
-        test_id = get_or_create_test(test_code, agency, branch, year, paper_type, exam_raw)
+        test_id = get_or_create_test(test_code, agency, branch, year, paper_type, exam_raw, meta={
+            'paper_title': get_val('paper_title'), 'time_limit_mins': get_val('time_limit_mins'),
+            'marks_per_correct': get_val('marks_per_correct'), 'negative_marks': get_val('negative_marks')})
 
         # Handle Question Group (Passage or Direction)
         group_id = None
@@ -301,28 +380,23 @@ def main():
                 group_id = groups_cache[cache_key]
             else:
                 p_img_url = upload_image_if_exists(passage_img_file, args.images_dir, test_code)
+                # Only columns question_groups really has; an unknown column fails the whole insert.
                 group_payload = {
                     'test_id': test_id,
-                    'group_code': standard_group_code,
                     'group_type': group_type if group_type in ('comprehension', 'direction', 'data_interpretation') else 'comprehension',
                     'title': standard_group_code if standard_group_code else 'Passage Set',
                     'direction_text': direction if direction else None,
                     'instructions': direction if direction else None,
                     'passage_text': passage_text if passage_text else None,
                     'passage_image_url': p_img_url,
-                    'image_url': p_img_url,
                 }
                 g_res = requests.post(f"{SUPABASE_URL}/rest/v1/question_groups", headers=HEADERS, json=group_payload)
                 if g_res.status_code in (200, 201):
                     group_id = g_res.json()[0]['id']
                     groups_cache[cache_key] = group_id
                     print(f"  [Group] Created question group: {group_payload['title']}")
-                elif g_res.status_code >= 400:
-                    # Fallback without group_code
-                    g_res2 = requests.post(f"{SUPABASE_URL}/rest/v1/question_groups", headers=HEADERS, json={k: v for k, v in group_payload.items() if k != 'group_code'})
-                    if g_res2.status_code in (200, 201):
-                        group_id = g_res2.json()[0]['id']
-                        groups_cache[cache_key] = group_id
+                else:
+                    raise SystemExit(f"Could not create question group {group_payload['title']}: {g_res.text[:300]}")
 
         # Upload images
         q_img_url = upload_image_if_exists(q_img_file, args.images_dir, test_code)
@@ -348,7 +422,7 @@ def main():
             'topic_code': topic_code if topic_code else None,
             'subject': subject_name,
             'topic': topic_code if topic_code else None,
-            'difficulty': 'Medium',
+            'difficulty': get_val('difficulty', 'Medium') or 'Medium',
             'question_type': 'mcq',
             'content_format': fmt if fmt in ('text', 'latex', 'image_only') else 'text',
             'direction_text': direction if direction and not group_id else None,
@@ -362,10 +436,17 @@ def main():
             'correct_option': correct[0] if correct else None,
             'explanation': explanation,
             'explanation_image_url': exp_img_url,
-            'review_status': 'approved',
+            'review_status': review_status,
             'flagged_issues': [],
-            'admin_notes': 'Imported via Master Excel Template'
+            'admin_notes': ('Source ID ' + get_val('question_id')) if get_val('question_id')
+                           else 'Imported via Master Excel Template'
         }
+
+        if fresh:
+            batch.append(question_payload)
+            if len(batch) >= 200:
+                inserted_count += flush()
+            continue
 
         # Check existing row
         check_q = requests.get(f"{SUPABASE_URL}/rest/v1/questions?test_id=eq.{test_id}&question_number=eq.{q_num}&limit=1", headers=HEADERS)
@@ -376,7 +457,8 @@ def main():
             return {k: v for k, v in p.items() if k not in unsupported}
 
         def core_payload(p):
-            core_keys = ['test_id', 'group_id', 'question_number', 'subject', 'difficulty', 'question_text', 'question_image_url', 'options', 'correct_answer', 'explanation', 'explanation_image_url']
+            # review_status stays in every fallback, so a retry can never publish a row by accident
+            core_keys = ['test_id', 'group_id', 'question_number', 'subject', 'difficulty', 'question_text', 'question_image_url', 'options', 'correct_answer', 'explanation', 'explanation_image_url', 'review_status']
             return {k: v for k, v in p.items() if k in core_keys}
 
         if check_q.status_code == 200 and check_q.json():
@@ -415,7 +497,9 @@ def main():
                     else:
                         print(f"  [Error Q{q_num}] {in_res3.text}")
 
-    print(f"\nCompleted! Successfully synced {inserted_count} questions into Supabase.")
+    inserted_count += flush()
+    print(f"\nCompleted! Successfully synced {inserted_count} questions into Supabase."
+          f" Skipped {skipped} rows that are not publishable yet.")
 
 if __name__ == '__main__':
     main()

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dawnlit Admin</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#010101">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23233e42'/%3E%3Ctext x='16' y='23' font-size='20' text-anchor='middle' font-family='Georgia' fill='%23f0f4f8'%3ED%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@500;600&display=swap">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/admin.css">
+<script>
+  try { var t = localStorage.getItem('dawnlit.theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
+</head>
+<body>
+<div id="login" hidden></div>
+<div class="app" id="shell" hidden>
+  <aside class="side" aria-label="Main">
+    <a class="brand" href="#/"><i>D</i>Dawnlit</a>
+    <span class="eyebrow" style="padding:0 12px 10px;color:var(--chrome-muted)">Admin</span>
+    <nav class="nav" id="nav-side"></nav>
+    <div class="grow"></div>
+    <p class="who" id="who"></p>
+    <button class="theme-btn" data-theme-toggle type="button">Switch theme</button>
+    <button class="theme-btn" data-signout type="button" style="margin-top:6px">Sign out</button>
+  </aside>
+  <header class="top">
+    <a class="brand" href="#/"><i>D</i>Admin</a>
+    <span class="row" style="gap:6px"><button class="theme-btn" data-theme-toggle type="button">Theme</button><button class="theme-btn" data-signout type="button">Sign out</button></span>
+  </header>
+  <main class="main" id="main" tabindex="-1"><div class="page wide" id="view">Loading…</div></main>
+  <nav class="tabs" id="nav-tabs" aria-label="Main"></nav>
+</div>
+<div id="modal-root"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" crossorigin defer></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

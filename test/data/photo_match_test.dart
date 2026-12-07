@@ -92,7 +92,7 @@ void main() {
       expect(hidden, greaterThan(0));
     });
 
-    test('Tomo Riba shows one of his two photos, fixed for the day', () {
+    test('Tomo Riba shows his one photo, fixed for the day', () {
       final card = [for (final l in learnDeck.values) ...l].firstWhere(
           (c) => photoForCard(c)?.caption.startsWith('Tomo Riba') ?? false);
       final seen = <String>{};
@@ -102,7 +102,7 @@ void main() {
         expect(photoToShow(card, now: day), a, reason: 'stable within a day');
         if (a != null) seen.add(a.caption);
       }
-      expect(seen, hasLength(2));
+      expect(seen, hasLength(1));
     });
 
     test('the council group photo never lands on a single-topic card', () {

@@ -1,0 +1,7 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "student-site", "runtimeExecutable": "python", "runtimeArgs": ["-m", "http.server", "5171", "--directory", "sites/student"], "port": 5171 },
+    { "name": "admin-site", "runtimeExecutable": "python", "runtimeArgs": ["-m", "http.server", "5172", "--directory", "sites/admin"], "port": 5172 }
+  ]
+}

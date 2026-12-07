@@ -140,7 +140,7 @@ class PhotoCredit extends StatelessWidget {
   @override
   Widget build(BuildContext context) => InkWell(
         onTap: photo.page.isEmpty ? null : () => openLink(context, photo.page),
-        child: Text('Photo: ${photo.author} · ${photo.license}',
+        child: Text(photo.credit,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style:
@@ -377,7 +377,7 @@ class _PhotoViewerState extends State<PhotoViewer> {
                 Text(p.caption,
                     style: AuraType.serif(19, onDark, height: 1.25)),
                 const SizedBox(height: 6),
-                Text('Photo: ${p.author} · ${p.license}',
+                Text(p.credit,
                     style: AuraType.sans(12.5, onDark.withValues(alpha: 0.75),
                         height: 1.4)),
                 const SizedBox(height: 4),

@@ -71,3 +71,7 @@ test/screenshots/failures/
 
 # Google Maps key for iOS (MAPS_API_KEY = AIza...)
 ios/Flutter/Secrets.xcconfig
+
+# Vertex AI service-account key for the ai-tutor function (never commit)
+tutor_secrets.env
+tutor-key.json

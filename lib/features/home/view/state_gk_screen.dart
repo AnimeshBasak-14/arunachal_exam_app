@@ -237,11 +237,6 @@ class ChapterScreen extends StatelessWidget {
                     child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          if (layout.rows[ri] != null) ...[
-                            RowPhoto(
-                                photo: layout.rows[ri]!.first, all: photos),
-                            const SizedBox(width: 12),
-                          ],
                           Expanded(
                               child: Text(chapter.keyFacts[ri][keys[0]] ?? '',
                                   style: AuraType.sans(14, a.ink,

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:arunachal_exam_app/core/config/content_config.dart';
 import 'package:arunachal_exam_app/data/chapter_photos.dart';
 import 'package:arunachal_exam_app/data/national_gk_data.dart';
 import 'package:arunachal_exam_app/data/photo_match.dart';
@@ -44,14 +45,27 @@ void main() {
       for (final p in e.value) {
         final who = '${e.key}: ${p.caption}';
         if (p.asset == null) {
-          // Bundled copy in assets/photos/, or Wikimedia as a fallback.
-          expect(p.url(960),
-              anyOf(startsWith('asset:assets/photos/'),
+          // Served from the content site, or Wikimedia as a fallback.
+          final u = p.url(960);
+          expect(
+              u,
+              anyOf(startsWith('${ContentConfig.base}/img/photos/'),
                   startsWith('https://upload.wikimedia.org/')),
               reason: who);
+          if (u.startsWith(ContentConfig.base)) {
+            expect(
+                File('firebase_content/public/${u.substring(ContentConfig.base.length + 1)}')
+                    .existsSync(),
+                isTrue,
+                reason: who);
+          }
         } else {
           // Bundled photos: the file exists and the source is credited.
-          expect(File(p.asset!).existsSync(), isTrue, reason: who);
+          expect(
+              File('firebase_content/public/img/${p.asset!.replaceFirst('assets/', '')}')
+                  .existsSync(),
+              isTrue,
+              reason: who);
           expect(p.source == null || p.source!.startsWith('https://'), isTrue,
               reason: who);
         }
@@ -104,7 +118,6 @@ void main() {
       'Thungon',
       'Apang',
       'Mithi',
-      'K. A. A. Raja',
       'Tomo Riba',
       'Dorjee Khandu',
       'Tuki',
