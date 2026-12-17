@@ -8,6 +8,7 @@ import '../../../core/widgets/aura/aura_widgets.dart';
 import '../../../core/widgets/aura/exam_goal_sheet.dart';
 import '../../auth/viewmodel/auth_viewmodel.dart';
 import '../../home/view/notifications_screen.dart' show hasUnreadNotifProvider;
+import '../../exam/view/resume_test_card.dart';
 import '../../learn/view/study_widgets.dart';
 import '../../mocks/view/live_mock_card.dart';
 import '../../papers/data/paper.dart';
@@ -58,6 +59,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         slivers: [
           const SliverToBoxAdapter(child: _Header()),
           const SliverToBoxAdapter(child: SizedBox(height: 24)),
+          const SliverPadding(
+            padding: EdgeInsets.symmetric(horizontal: AuraSpace.gutter),
+            sliver: SliverToBoxAdapter(child: ResumeTestCard()),
+          ),
           const SliverPadding(
             padding: EdgeInsets.symmetric(horizontal: AuraSpace.gutter),
             sliver: SliverToBoxAdapter(child: ExamTimerCard()),
@@ -131,22 +136,35 @@ class _Header extends ConsumerWidget {
               Semantics(
                 button: true,
                 label: 'Account',
+                excludeSemantics: true,
                 child: InkWell(
                   customBorder: const CircleBorder(),
                   onTap: () => context.push('/account'),
-                  child: Container(
-                    width: 38,
-                    height: 38,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: a.accentSoft,
-                      border: Border.all(color: a.hairline),
-                    ),
-                    child: Text(
-                      firstName.isEmpty ? '·' : firstName[0].toUpperCase(),
-                      style:
-                          AuraType.serif(16, a.accent, weight: FontWeight.w600),
+                  // 38 circle inside a 48 touch area.
+                  child: SizedBox.square(
+                    dimension: 48,
+                    child: Center(
+                      child: Container(
+                        width: 38,
+                        height: 38,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: a.accentSoft,
+                          border: Border.all(color: a.hairline),
+                        ),
+                        child: firstName.isEmpty
+                            ? Icon(CupertinoIcons.person,
+                                size: 18, color: a.accent)
+                            : MediaQuery.withClampedTextScaling(
+                                maxScaleFactor: 1.15,
+                                child: Text(
+                                  firstName.characters.first.toUpperCase(),
+                                  style: AuraType.serif(16, a.accent,
+                                      weight: FontWeight.w600),
+                                ),
+                              ),
+                      ),
                     ),
                   ),
                 ),

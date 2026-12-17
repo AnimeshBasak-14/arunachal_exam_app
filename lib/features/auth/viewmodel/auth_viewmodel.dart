@@ -236,7 +236,7 @@ class AuthViewModel extends StateNotifier<AuthState> {
       phone: remote?.phone ?? local?.phone ?? '',
       profilePic: _resolveBestProfilePic(
           remote?.profilePic, local?.profilePic ?? id.photoUrl),
-      dob: remote?.dob ?? local?.dob ?? '2000-01-01',
+      dob: remote?.dob ?? local?.dob ?? '',
       rating: max(remote?.rating ?? 0, local?.rating ?? 0),
       city: (remote?.city.isNotEmpty ?? false)
           ? remote!.city

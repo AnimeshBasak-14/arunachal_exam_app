@@ -15,7 +15,7 @@ export async function home(root) {
       <div class="row"><a class="btn primary" href="#/learn">Start practising</a><a class="btn" href="#/exams">Previous papers</a></div>
     </section>
     <section class="grid cols-3" aria-label="Your progress">
-      <div class="card tint stat"><span class="eyebrow">Today</span><b>${s.daily.xp} / ${s.goal} XP</b><div class="bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div></div>
+      <div class="card tint stat"><span class="eyebrow">Today</span><b>${s.daily.xp} / ${s.goal} XP</b><div class="bar" role="progressbar" aria-label="Today's goal" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div></div>
       <div class="card stat"><span class="eyebrow">Day streak</span><b>${s.streak}</b><span class="muted">${s.streak ? 'Keep it going' : 'Answer a card to begin'}</span></div>
       <div class="card stat"><span class="eyebrow">Accuracy</span><b>${s.answered ? Math.round((s.right / s.answered) * 100) + '%' : '—'}</b><span class="muted">${s.answered} answered</span></div>
     </section>

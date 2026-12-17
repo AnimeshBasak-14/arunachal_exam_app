@@ -2,6 +2,8 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
+import '../../../core/constants/app_constants.dart';
 import '../../../core/data/exam_goals.dart';
 import '../../../core/theme/aura.dart';
 import '../../../core/theme/theme_mode_provider.dart';
@@ -245,8 +247,32 @@ class AccountScreen extends ConsumerWidget {
               '${Wordmark.appName} is an independent study app by ZAP. It is not affiliated with, '
               'endorsed by, or acting for APPSC, APSSB or the Government of Arunachal Pradesh. '
               'Always confirm notifications, dates and syllabus with the official recruiting board.',
-              style: AuraType.sans(12.5, a.inkFaint, height: 1.55),
+              style: AuraType.sans(13, a.inkFaint, height: 1.55),
             ),
+            const SizedBox(height: 14),
+            GlassList(children: [
+              GlassListRow(
+                icon: CupertinoIcons.hand_raised,
+                title: 'Privacy policy',
+                onTap: () => context.push('/privacy'),
+              ),
+              GlassListRow(
+                icon: CupertinoIcons.doc_text,
+                title: 'Terms of use',
+                onTap: () => context.push('/terms'),
+              ),
+              if (AppConstants.supportEmail.isNotEmpty)
+                GlassListRow(
+                  icon: CupertinoIcons.mail,
+                  title: 'Contact us',
+                  subtitle: AppConstants.supportEmail,
+                  onTap: () => launchUrl(
+                      Uri(scheme: 'mailto', path: AppConstants.supportEmail)),
+                ),
+            ]),
+            const SizedBox(height: 14),
+            Text('Version ${AppConstants.appVersion}',
+                style: AuraType.sans(12.5, a.inkFaint)),
             const SizedBox(height: 26),
             Center(
               child: TextButton(

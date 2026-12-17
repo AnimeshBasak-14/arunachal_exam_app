@@ -12,7 +12,7 @@ class UserModel {
     required this.email,
     required this.phone,
     this.profilePic,
-    this.dob = '2000-01-01',
+    this.dob = '',
     this.rating = 0,
     this.city = '',
   });

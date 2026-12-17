@@ -7,6 +7,7 @@ import '../../../core/data/exam_goals.dart';
 import '../../../core/services/exam_repository.dart';
 import '../../../core/theme/aura.dart';
 import '../../../core/widgets/aura/aura_widgets.dart';
+import '../../exam/view/resume_test_card.dart';
 import '../../papers/data/paper.dart';
 import '../../papers/view/paper_widgets.dart';
 import 'live_mock_card.dart';
@@ -55,6 +56,7 @@ class _MockTestsScreenState extends ConsumerState<MockTestsScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    const ResumeTestCard(),
                     const LiveMockCard(),
                     const SizedBox(height: 14),
                     GlassCard(

@@ -595,18 +595,9 @@ class _AllSyllabiState extends State<_AllSyllabi> {
       maxChildSize: 0.95,
       builder: (context, scroll) => ListView(
         controller: scroll,
-        padding: EdgeInsets.fromLTRB(AuraSpace.gutter, 12, AuraSpace.gutter,
+        padding: EdgeInsets.fromLTRB(AuraSpace.gutter, 0, AuraSpace.gutter,
             24 + MediaQuery.paddingOf(context).bottom),
         children: [
-          Center(
-            child: Container(
-              width: 36,
-              height: 4,
-              decoration: BoxDecoration(
-                  color: a.hairline, borderRadius: BorderRadius.circular(99)),
-            ),
-          ),
-          const SizedBox(height: 16),
           Text('All syllabi', style: AuraType.serif(24, a.ink)),
           const SizedBox(height: 12),
           TextField(

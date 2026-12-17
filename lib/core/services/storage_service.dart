@@ -42,7 +42,7 @@ class StorageService {
   String get userPhone => _prefs.getString(_keyUserPhone) ?? '';
   String get userProfilePic =>
       _prefs.getString(_keyUserProfilePic) ?? 'avatar_green';
-  String get userDob => _prefs.getString(_keyUserDob) ?? '2000-01-01';
+  String get userDob => _prefs.getString(_keyUserDob) ?? '';
   int get userRating => _prefs.getInt(_keyUserRating) ?? 0;
   String get userCity => _prefs.getString(_keyUserCity) ?? '';
 
@@ -64,7 +64,7 @@ class StorageService {
     final pic = profilePic ?? userProfilePic;
     final birthDate = dob ?? userDob;
     final currentRating = rating ?? userRating;
-    final currentCity = city ?? (userCity.isNotEmpty ? userCity : 'Itanagar');
+    final currentCity = city ?? userCity;
 
     final writes = <Future<bool>>[
       _prefs.setString(_keyUserName, name),
@@ -104,13 +104,13 @@ class StorageService {
       try {
         final map = jsonDecode(raw) as Map<String, dynamic>;
         return UserModel(
-          name: map['name'] as String? ?? 'Student Name',
+          name: map['name'] as String? ?? '',
           email: map['email'] as String? ?? emailOrPhone,
-          phone: map['phone'] as String? ?? '9876543210',
+          phone: map['phone'] as String? ?? '',
           profilePic: map['profilePic'] as String? ?? 'avatar_green',
-          dob: map['dob'] as String? ?? '2000-01-01',
+          dob: map['dob'] as String? ?? '',
           rating: (map['rating'] as num?)?.toInt() ?? 0,
-          city: map['city'] as String? ?? 'Itanagar',
+          city: map['city'] as String? ?? '',
         );
       } catch (_) {}
     }
@@ -135,9 +135,9 @@ class StorageService {
                 email: email,
                 phone: map['phone'] as String? ?? '',
                 profilePic: map['profilePic'] as String? ?? 'avatar_gold',
-                dob: map['dob'] as String? ?? '2000-01-01',
+                dob: map['dob'] as String? ?? '',
                 rating: (map['rating'] as num?)?.toInt() ?? 0,
-                city: map['city'] as String? ?? 'Itanagar',
+                city: map['city'] as String? ?? '',
               ));
             }
           } catch (_) {}
@@ -168,9 +168,9 @@ class StorageService {
     required String emailOrPhone,
     required String password,
     required String name,
-    String dob = '2000-01-01',
+    String dob = '',
     int rating = 0,
-    String city = 'Itanagar',
+    String city = '',
   }) async {
     final key = emailOrPhone.trim().toLowerCase();
     try {
@@ -228,7 +228,7 @@ class StorageService {
 
   String? getRegisteredDob(String emailOrPhone) {
     final key = emailOrPhone.trim().toLowerCase();
-    return _prefs.getString('reg_dob_$key') ?? '2000-01-01';
+    return _prefs.getString('reg_dob_$key') ?? '';
   }
 
   int getRegisteredRating(String emailOrPhone) {
@@ -238,7 +238,7 @@ class StorageService {
 
   String getRegisteredCity(String emailOrPhone) {
     final key = emailOrPhone.trim().toLowerCase();
-    return _prefs.getString('reg_city_$key') ?? 'Itanagar';
+    return _prefs.getString('reg_city_$key') ?? '';
   }
 
   Future<void> updateRegisteredAccount(

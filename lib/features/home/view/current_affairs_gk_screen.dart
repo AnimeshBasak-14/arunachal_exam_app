@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -183,11 +184,20 @@ class _CurrentAffairsGkScreenState
       SliverFillRemaining(
         hasScrollBody: false,
         child: AuraEmpty(
-          icon: offline ? CupertinoIcons.wifi_slash : CupertinoIcons.news,
-          title: offline ? 'You\'re offline' : 'Nothing here yet',
-          message: offline
-              ? 'Connect to the internet to load today\'s stories.'
-              : 'No stories match this filter right now.',
+          icon: offline && !kIsWeb
+              ? CupertinoIcons.wifi_slash
+              : CupertinoIcons.news,
+          title: !offline
+              ? 'Nothing here yet'
+              : kIsWeb
+                  ? 'News opens in the app'
+                  : 'You\'re offline',
+          // Browsers are not allowed to read the news feeds directly.
+          message: offline && kIsWeb
+              ? 'News sites do not share their feeds with web pages. Use the Dawnlit app on your phone to read them.'
+              : offline
+                  ? 'Connect to the internet to load today\'s stories.'
+                  : 'No stories match this filter right now.',
           actionLabel: 'Try again',
           onAction: _refresh,
         ),

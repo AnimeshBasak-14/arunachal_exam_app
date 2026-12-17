@@ -292,7 +292,7 @@ class _LearnFeedScreenState extends ConsumerState<LearnFeedScreen> {
                         MediaQuery.withClampedTextScaling(
                           maxScaleFactor: 1.15,
                           child: SizedBox(
-                            height: 40,
+                            height: 48,
                             child: ListView(
                               scrollDirection: Axis.horizontal,
                               padding: const EdgeInsets.only(left: 8),
@@ -549,7 +549,7 @@ class _CardPageState extends State<_CardPage>
 
           // Side rail.
           Positioned(
-            right: 12,
+            right: 4,
             bottom: pad.bottom + 60,
             child: Column(children: [
               _RailButton(
@@ -954,15 +954,21 @@ class _RailButton extends StatelessWidget {
     return Semantics(
       button: true,
       label: label,
+      excludeSemantics: true,
+      onTap: onTap,
       child: InkResponse(
         onTap: onTap,
-        radius: 28,
-        child: Column(children: [
-          Icon(icon, size: 26, color: active ? a.accent : a.ink),
-          const SizedBox(height: 4),
-          Text(label,
-              style: AuraType.sans(11, a.inkMuted, weight: FontWeight.w500)),
-        ]),
+        radius: 30,
+        child: Container(
+            width: 56,
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Column(children: [
+              Icon(icon, size: 26, color: active ? a.accent : a.ink),
+              const SizedBox(height: 4),
+              Text(label,
+                  style:
+                      AuraType.sans(11, a.inkMuted, weight: FontWeight.w500)),
+            ])),
       ),
     );
   }

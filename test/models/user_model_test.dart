@@ -14,7 +14,7 @@ void main() {
       expect(user.email, 'john@example.com');
       expect(user.phone, '1234567890');
       expect(user.profilePic, isNull);
-      expect(user.dob, '2000-01-01');
+      expect(user.dob, '');
       expect(user.rating, 0);
       expect(user.city, '');
     });

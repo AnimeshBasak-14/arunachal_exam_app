@@ -111,8 +111,8 @@ class FirebaseService {
           name: name.isNotEmpty ? name : email.split('@')[0],
           email: data['email'] as String? ?? email,
           phone: data['phone'] as String? ?? '',
-          dob: data['dob'] as String? ?? '2000-01-01',
-          city: data['city'] as String? ?? 'Itanagar',
+          dob: data['dob'] as String? ?? '',
+          city: data['city'] as String? ?? '',
           rating: (data['rating'] as num?)?.toInt() ?? 0,
           profilePic: data['profilePic'] as String? ?? 'avatar_green',
         );

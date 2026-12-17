@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/aura.dart';
 import '../../../core/utils/validators.dart';
+import '../../legal/view/legal_screen.dart';
 import '../viewmodel/auth_viewmodel.dart';
 import 'auth_widgets.dart';
 import 'google_sign_in.dart';
@@ -63,7 +64,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     return FormPage(
       title: 'Create your account',
       subtitle:
-          'Your progress, saved cards and test history follow you to any phone.',
+          'Free. You need one to take tests, keep your scores and use the tutor.',
       children: [
         const GoogleButton(),
         const OrDivider(),
@@ -134,6 +135,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
           style: TextButton.styleFrom(foregroundColor: a.inkMuted),
           child: const Text('Already have an account? Sign in'),
         ),
+        const SizedBox(height: 6),
+        Text('By creating an account you agree to these.',
+            textAlign: TextAlign.center, style: AuraType.sans(13, a.inkFaint)),
+        const LegalLinks(),
       ],
     );
   }

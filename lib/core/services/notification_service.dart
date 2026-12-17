@@ -25,8 +25,6 @@ class NotificationService {
           _plugin.resolvePlatformSpecificImplementation<
               AndroidFlutterLocalNotificationsPlugin>();
 
-      await androidImplementation?.requestNotificationsPermission();
-
       const channel = AndroidNotificationChannel(
         'daily_streak_channel',
         'Daily Study Reminder',
@@ -37,37 +35,11 @@ class NotificationService {
 
       _initialized = true;
 
-      // Schedule daily 8 AM notification
-      await scheduleDailyReminder();
+      // Older versions scheduled an 8 AM reminder nobody had asked for.
+      // Reminders now come only from the study plan.
+      await _plugin.cancel(id: AppConstants.dailyStreakNotifId);
     } catch (e) {
       debugPrint('[NotificationService] Init error: $e');
-    }
-  }
-
-  static Future<void> scheduleDailyReminder() async {
-    try {
-      const androidDetails = AndroidNotificationDetails(
-        'daily_streak_channel',
-        'Daily Study Reminder',
-        channelDescription: 'Daily reminder to keep your study streak alive',
-        importance: Importance.high,
-        priority: Priority.high,
-        icon: '@mipmap/ic_launcher',
-      );
-      const notifDetails = NotificationDetails(android: androidDetails);
-
-      // Schedule at 8:00 AM IST daily
-      await _plugin.zonedSchedule(
-        id: AppConstants.dailyStreakNotifId,
-        title: '🔥 Keep your streak alive!',
-        body: 'Open the app for your Word of the Day and solve 5 questions.',
-        scheduledDate: _nextInstanceOf8AM(),
-        notificationDetails: notifDetails,
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-        matchDateTimeComponents: DateTimeComponents.time,
-      );
-    } catch (e) {
-      debugPrint('[NotificationService] Schedule error: $e');
     }
   }
 
@@ -93,6 +65,14 @@ class NotificationService {
     } catch (e) {
       debugPrint('[NotificationService] Show error: $e');
     }
+  }
+
+  /// Shows the system prompt. Call it only from something the student tapped.
+  static Future<bool> requestPermission() async {
+    if (kIsWeb || !_initialized) return false;
+    final android = _plugin.resolvePlatformSpecificImplementation<
+        AndroidFlutterLocalNotificationsPlugin>();
+    return await android?.requestNotificationsPermission() ?? true;
   }
 
   /// One-off reminder. Returns false when it could not be scheduled, so the
@@ -136,15 +116,6 @@ class NotificationService {
     } catch (e) {
       debugPrint('[NotificationService] Cancel error: $e');
     }
-  }
-
-  static tz.TZDateTime _nextInstanceOf8AM() {
-    final now = tz.TZDateTime.now(tz.local);
-    var scheduled = tz.TZDateTime(tz.local, now.year, now.month, now.day, 8);
-    if (scheduled.isBefore(now)) {
-      scheduled = scheduled.add(const Duration(days: 1));
-    }
-    return scheduled;
   }
 
   static Future<void> cancelAll() async {

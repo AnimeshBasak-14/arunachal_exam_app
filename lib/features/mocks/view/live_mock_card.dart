@@ -11,8 +11,8 @@ import '../../../core/widgets/aura/aura_widgets.dart';
 import '../../papers/data/paper.dart';
 import '../data/live_mock.dart';
 
-/// Elevated "Live Mock Arena" panel with a countdown to the next state-wide
-/// mock, then a Begin button while the session is open.
+/// Countdown to the next weekly mock, then a Begin button while it is open.
+/// "Remind me" sets a notification on this phone; nothing is registered.
 class LiveMockCard extends ConsumerStatefulWidget {
   const LiveMockCard({super.key});
 
@@ -46,22 +46,26 @@ class _LiveMockCardState extends ConsumerState<LiveMockCard> {
       await prefs.remove(m.enrolKey);
       await NotificationService.cancel(_reminderId);
       if (mounted) setState(() {});
-      messenger
-          .showSnackBar(const SnackBar(content: Text('Enrolment cancelled')));
+      messenger.showSnackBar(const SnackBar(content: Text('Reminder removed')));
       return;
     }
-    await prefs.setBool(m.enrolKey, true);
-    final reminded = await NotificationService.scheduleAt(
-      id: _reminderId,
-      title: '${m.title} starts in 15 minutes',
-      body: 'Find a quiet spot. The paper opens at ${m.scheduleLabel}.',
-      when: m.start.subtract(const Duration(minutes: 15)),
-    );
+    final allowed = await NotificationService.requestPermission();
+    final reminded = allowed &&
+        await NotificationService.scheduleAt(
+          id: _reminderId,
+          title: '${m.title} starts in 15 minutes',
+          body: 'Find a quiet spot. The paper opens at ${m.scheduleLabel}.',
+          when: m.start.subtract(const Duration(minutes: 15)),
+        );
+    // Never show "Reminder set" for a reminder that does not exist.
+    if (reminded) await prefs.setBool(m.enrolKey, true);
     if (mounted) setState(() {});
     messenger.showSnackBar(SnackBar(
       content: Text(reminded
-          ? "You're enrolled. We'll remind you 15 minutes before it starts."
-          : "You're enrolled. Open the app at the start time."),
+          ? 'We will remind you 15 minutes before it starts.'
+          : allowed
+              ? 'It starts very soon. Open the app at the start time.'
+              : 'Turn on notifications for Dawnlit in your phone settings to get a reminder.'),
     ));
   }
 
@@ -100,7 +104,7 @@ class _LiveMockCardState extends ConsumerState<LiveMockCard> {
               _PulseDot(color: live ? a.danger : a.accent, pulsing: live),
               const SizedBox(width: 8),
               Expanded(
-                child: Eyebrow(live ? 'Live now' : 'Live Mock Arena',
+                child: Eyebrow(live ? 'Live now' : 'Weekly mock',
                     color: live ? a.danger : a.accent),
               ),
               Icon(CupertinoIcons.timer, size: 18, color: a.inkFaint),
@@ -125,14 +129,14 @@ class _LiveMockCardState extends ConsumerState<LiveMockCard> {
                   minimumSize: const Size.fromHeight(54)),
               child: Text(_beginRoute(m, mocks) == null
                   ? 'Paper not published yet'
-                  : 'Begin Test'),
+                  : 'Begin test'),
             )
           else if (enrolled)
             OutlinedButton.icon(
               onPressed: () => _toggleEnrol(m, true),
               icon:
                   Icon(CupertinoIcons.checkmark_alt, size: 18, color: a.accent),
-              label: const Text("You're enrolled"),
+              label: const Text('Reminder set'),
               style: OutlinedButton.styleFrom(
                 minimumSize: const Size.fromHeight(54),
                 side: BorderSide(color: a.accent.withValues(alpha: 0.4)),
@@ -143,7 +147,7 @@ class _LiveMockCardState extends ConsumerState<LiveMockCard> {
               onPressed: () => _toggleEnrol(m, false),
               style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(54)),
-              child: const Text('Enroll in Mock'),
+              child: const Text('Remind me'),
             ),
         ],
       ),
@@ -213,16 +217,24 @@ class _PulseDotState extends State<_PulseDot>
   );
 
   @override
-  void initState() {
-    super.initState();
-    if (widget.pulsing) _c.repeat(reverse: true);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _sync();
   }
 
   @override
   void didUpdateWidget(covariant _PulseDot old) {
     super.didUpdateWidget(old);
-    if (widget.pulsing && !_c.isAnimating) _c.repeat(reverse: true);
-    if (!widget.pulsing && _c.isAnimating) _c.stop();
+    _sync();
+  }
+
+  void _sync() {
+    final pulse = widget.pulsing && !MediaQuery.disableAnimationsOf(context);
+    if (pulse && !_c.isAnimating) _c.repeat(reverse: true);
+    if (!pulse) {
+      _c.stop();
+      _c.value = 1;
+    }
   }
 
   @override

@@ -10,6 +10,7 @@ import '../../../core/services/service_providers.dart';
 import '../../../core/services/streak_service.dart';
 import '../../../core/theme/aura.dart';
 import '../../../core/widgets/aura/aura_widgets.dart';
+import '../../../core/widgets/leave_test_dialog.dart';
 import '../../learn/data/learn_deck.dart';
 import '../../streak/data/time_tracker.dart';
 import '../../streak/data/questions_today.dart';
@@ -32,8 +33,9 @@ class _GrammarQuizScreenState extends ConsumerState<GrammarQuizScreen> {
   int _i = 0;
   int _left = _perQuestion;
   Timer? _timer;
-  final _started = DateTime.now();
+  DateTime _started = DateTime.now();
   bool _done = false;
+  bool _paused = false; // while the leave dialog is open
 
   @override
   void initState() {
@@ -51,6 +53,7 @@ class _GrammarQuizScreenState extends ConsumerState<GrammarQuizScreen> {
     _picked.clear();
     _i = 0;
     _done = false;
+    _started = DateTime.now();
     _tick();
   }
 
@@ -58,7 +61,7 @@ class _GrammarQuizScreenState extends ConsumerState<GrammarQuizScreen> {
     _timer?.cancel();
     _left = _perQuestion;
     _timer = Timer.periodic(const Duration(seconds: 1), (t) {
-      if (!mounted) return;
+      if (!mounted || _paused) return;
       if (_left <= 1) {
         t.cancel();
         _answer(-1);
@@ -80,6 +83,16 @@ class _GrammarQuizScreenState extends ConsumerState<GrammarQuizScreen> {
     final right = option == _qs[_i].answer;
     right ? HapticFeedback.mediumImpact() : HapticFeedback.heavyImpact();
     setState(() => _picked[_i] = option);
+  }
+
+  bool get _canLeave => _done || _picked.isEmpty;
+
+  Future<void> _askLeave() async {
+    _paused = true;
+    final leave = await confirmLeaveTest(context,
+        message: 'This short test is not saved until you finish it.');
+    _paused = false;
+    if (leave && mounted) Navigator.of(context).pop();
   }
 
   void _next() {
@@ -135,34 +148,39 @@ class _GrammarQuizScreenState extends ConsumerState<GrammarQuizScreen> {
 
   Widget _buildContent(BuildContext context) {
     final a = context.aura;
-    return AuraBackground(
-      child: Scaffold(
-          backgroundColor: Colors.transparent,
-          appBar: AppBar(
-            leading: IconButton(
-              tooltip: 'Close',
-              icon: const Icon(CupertinoIcons.xmark),
-              onPressed: () => context.pop(),
-            ),
-            title:
-                Text(_done ? 'Result' : 'Question ${_i + 1} of ${_qs.length}'),
-            actions: [
-              if (!_done)
-                Padding(
-                  padding: const EdgeInsets.only(right: 18),
-                  child: Center(
-                    child: Text('0:${_left.toString().padLeft(2, '0')}',
-                        style: AuraType.digits(
-                            16, _left <= 5 ? a.danger : a.inkMuted,
-                            weight: FontWeight.w600)),
-                  ),
+    return PopScope(
+        canPop: _canLeave,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _askLeave();
+        },
+        child: AuraBackground(
+          child: Scaffold(
+              backgroundColor: Colors.transparent,
+              appBar: AppBar(
+                leading: IconButton(
+                  tooltip: 'Close',
+                  icon: const Icon(CupertinoIcons.xmark),
+                  onPressed: () => _canLeave ? context.pop() : _askLeave(),
                 ),
-            ],
-          ),
-          body: SafeArea(
-              top: false,
-              child: _done ? _result(context) : _question(context))),
-    );
+                title: Text(
+                    _done ? 'Result' : 'Question ${_i + 1} of ${_qs.length}'),
+                actions: [
+                  if (!_done)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 18),
+                      child: Center(
+                        child: Text('0:${_left.toString().padLeft(2, '0')}',
+                            style: AuraType.digits(
+                                16, _left <= 5 ? a.danger : a.inkMuted,
+                                weight: FontWeight.w600)),
+                      ),
+                    ),
+                ],
+              ),
+              body: SafeArea(
+                  top: false,
+                  child: _done ? _result(context) : _question(context))),
+        ));
   }
 
   Widget _question(BuildContext context) {

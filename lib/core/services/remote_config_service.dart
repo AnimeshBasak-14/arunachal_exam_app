@@ -27,7 +27,7 @@ class RemoteConfigService {
   static const String keyWeeklyMegaMockActive = 'weekly_mega_mock_active';
   static const String keyWeeklyMegaMockTitle = 'weekly_mega_mock_title';
   static const String keyTrophiesMultiplier = 'trophies_multiplier';
-  // Live Mock Arena: ISO-8601 start time with offset, e.g. 2026-11-02T10:00:00+05:30
+  // Weekly mock: ISO-8601 start time with offset, e.g. 2026-11-02T10:00:00+05:30
   static const String keyLiveMockStart = 'live_mock_start';
   static const String keyLiveMockTitle = 'live_mock_title';
   static const String keyLiveMockTestId = 'live_mock_test_id';

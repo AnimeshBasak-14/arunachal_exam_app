@@ -42,8 +42,8 @@ void main() {
         await tester.drag(
             find.byType(CustomScrollView).first, const Offset(0, -500));
         await settle(tester, 4);
-        expect(find.text('LIVE MOCK ARENA'), findsOneWidget);
-        expect(find.text('Enroll in Mock'), findsOneWidget);
+        expect(find.text('WEEKLY MOCK'), findsOneWidget);
+        expect(find.text('Remind me'), findsOneWidget);
 
         await tester.drag(
             find.byType(CustomScrollView).first, const Offset(0, -900));

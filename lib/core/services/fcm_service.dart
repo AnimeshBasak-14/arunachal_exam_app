@@ -58,17 +58,8 @@ class FcmService {
       // 1. Register background message handler
       FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
 
-      // 2. Request notification permissions (Android 13+ & iOS)
-      final settings = await _messaging!.requestPermission(
-        alert: true,
-        announcement: false,
-        badge: true,
-        carPlay: false,
-        criticalAlert: false,
-        provisional: false,
-        sound: true,
-      );
-      debugPrint('[FCM] AuthorizationStatus: ${settings.authorizationStatus}');
+      // 2. Permission is asked for when a student turns a reminder on,
+      // never at launch. See NotificationService.requestPermission.
 
       // 3. Set up local notification channel for Android foreground notifications
       const AndroidNotificationChannel channel = AndroidNotificationChannel(

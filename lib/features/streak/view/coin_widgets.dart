@@ -43,14 +43,19 @@ class CoinPill extends ConsumerWidget {
       label: 'Streak and coins. $balance coins.',
       excludeSemantics: true,
       child: Material(
-        color: a.surface,
-        shape: StadiumBorder(side: BorderSide(color: a.hairline)),
+        type: MaterialType.transparency,
         child: InkWell(
           customBorder: const StadiumBorder(),
           onTap: () => context.push('/streak'),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 40, minWidth: 48),
-            child: Padding(
+          // The pill is 40 high; the margin makes the touch area 48.
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 48, minWidth: 48),
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Container(
+              decoration: ShapeDecoration(
+                color: a.surface,
+                shape: StadiumBorder(side: BorderSide(color: a.hairline)),
+              ),
               padding: const EdgeInsets.fromLTRB(8, 4, 12, 4),
               child: MediaQuery.withClampedTextScaling(
                 maxScaleFactor: 1.15,
@@ -86,8 +91,17 @@ class HiddenCoin extends ConsumerStatefulWidget {
 class _HiddenCoinState extends ConsumerState<HiddenCoin>
     with SingleTickerProviderStateMixin {
   late final AnimationController _pulse = AnimationController(
-      vsync: this, duration: const Duration(milliseconds: 1600))
-    ..repeat(reverse: true);
+      vsync: this, duration: const Duration(milliseconds: 1600));
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _pulse.value = 1;
+    } else if (!_pulse.isAnimating) {
+      _pulse.repeat(reverse: true);
+    }
+  }
 
   @override
   void dispose() {
@@ -120,8 +134,8 @@ class _HiddenCoinState extends ConsumerState<HiddenCoin>
         onTap: _collect,
         radius: 24,
         child: SizedBox(
-          width: 44,
-          height: 44,
+          width: 48,
+          height: 48,
           child: Center(
             child: FadeTransition(
               opacity: Tween(begin: 0.45, end: 0.95).animate(

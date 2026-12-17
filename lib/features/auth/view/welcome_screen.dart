@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import '../../../core/theme/aura.dart';
 import '../../../core/widgets/aura/aura_widgets.dart';
 import '../../../core/widgets/aura/wordmark.dart';
+import '../../legal/view/legal_screen.dart';
+import '../data/guest_mode.dart';
 import 'google_sign_in.dart';
 
 class WelcomeScreen extends ConsumerWidget {
@@ -12,6 +14,8 @@ class WelcomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final a = context.aura;
+    // A guest lands here on tapping something that needs an account.
+    final guest = ref.watch(guestModeProvider);
     return Scaffold(
       body: AuraBackground(
         child: SafeArea(
@@ -29,11 +33,16 @@ class WelcomeScreen extends ConsumerWidget {
                           alignment: Alignment.centerLeft, child: Wordmark()),
                       const Spacer(),
                       const SizedBox(height: 48),
-                      Text('Prepare with calm.\nPerform with clarity.',
+                      Text(
+                          guest
+                              ? 'That needs\na free account.'
+                              : 'Prepare with calm.\nPerform with clarity.',
                           style: AuraType.serif(36, a.ink, height: 1.15)),
                       const SizedBox(height: 16),
                       Text(
-                        'Previous year papers and exam-condition mock tests for APPSC and APSSB recruitment exams.',
+                        guest
+                            ? 'Papers, mock tests, scores and the tutor are for signed-in students. Study cards, GK and the syllabus stay open without one.'
+                            : 'Previous year papers and exam-condition mock tests for APPSC and APSSB recruitment exams.',
                         style: AuraType.sans(15.5, a.inkMuted, height: 1.55),
                       ),
                       const SizedBox(height: 40),
@@ -65,12 +74,23 @@ class WelcomeScreen extends ConsumerWidget {
                         ),
                       ),
                       TextButton(
-                        onPressed: () => context.push('/forgot-password'),
-                        style:
-                            TextButton.styleFrom(foregroundColor: a.inkMuted),
-                        child: const Text('Forgot password?'),
+                        onPressed: () {
+                          if (!guest) {
+                            ref.read(guestModeProvider.notifier).enter();
+                          }
+                          context.go('/home');
+                        },
+                        style: TextButton.styleFrom(
+                          foregroundColor: a.inkMuted,
+                          minimumSize: const Size.fromHeight(48),
+                        ),
+                        child: Text(guest
+                            ? 'Keep looking around'
+                            : 'Look around first'),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 8),
+                      const LegalLinks(),
+                      const SizedBox(height: 12),
                     ],
                   ),
                 ),

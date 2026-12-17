@@ -14,7 +14,7 @@ Future<void> showStudyPlanSheet(
   return showModalBottomSheet(
     context: context,
     isScrollControlled: true,
-    backgroundColor: Colors.transparent,
+    useSafeArea: true,
     builder: (_) => _StudyPlanSheet(isFirstRun: isFirstRun),
   );
 }
@@ -149,14 +149,9 @@ class _StudyPlanSheetState extends ConsumerState<_StudyPlanSheet> {
     final a = context.aura;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: a.bg,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        border: Border(top: BorderSide(color: a.hairline)),
-      ),
+    return Padding(
       padding: EdgeInsets.fromLTRB(
-          AuraSpace.gutter, 16, AuraSpace.gutter, 16 + bottomInset),
+          AuraSpace.gutter, 0, AuraSpace.gutter, 16 + bottomInset),
       child: AnimatedSize(
         duration: const Duration(milliseconds: 250),
         curve: Curves.easeOutCubic,
@@ -192,21 +187,9 @@ class _StudyPlanSheetState extends ConsumerState<_StudyPlanSheet> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Center(
-          child: Container(
-            width: 36,
-            height: 4,
-            decoration: BoxDecoration(
-              color: a.hairline,
-              borderRadius: BorderRadius.circular(99),
-            ),
-          ),
-        ),
-        const SizedBox(height: 18),
         Row(
           children: [
-            const Eyebrow('Step 1 of 2 · Exam Timeline'),
-            const Spacer(),
+            const Expanded(child: Eyebrow('Step 1 of 2')),
             if (widget.isFirstRun)
               TextButton(
                 onPressed: _skip,
@@ -220,7 +203,7 @@ class _StudyPlanSheetState extends ConsumerState<_StudyPlanSheet> {
             style: AuraType.serif(26, a.ink, height: 1.2)),
         const SizedBox(height: 8),
         Text(
-          'Pick your target date so Dawnlit can show days left. You can change this anytime.',
+          'Dawnlit counts down to it. You can change the date any time.',
           style: AuraType.sans(14, a.inkMuted, height: 1.45),
         ),
         const SizedBox(height: 24),
@@ -264,7 +247,7 @@ class _StudyPlanSheetState extends ConsumerState<_StudyPlanSheet> {
         FilledButton(
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
           onPressed: () => setState(() => _step = 1),
-          child: const Text('Next: Choose study time'),
+          child: const Text('Next'),
         ),
       ],
     );
@@ -285,27 +268,14 @@ class _StudyPlanSheetState extends ConsumerState<_StudyPlanSheet> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Center(
-          child: Container(
-            width: 36,
-            height: 4,
-            decoration: BoxDecoration(
-              color: a.hairline,
-              borderRadius: BorderRadius.circular(99),
-            ),
-          ),
-        ),
-        const SizedBox(height: 18),
         Row(
           children: [
             IconButton(
+              tooltip: 'Back to step 1',
               icon: Icon(CupertinoIcons.back, size: 18, color: a.ink),
               onPressed: () => setState(() => _step = 0),
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(),
             ),
-            const SizedBox(width: 8),
-            const Eyebrow('Step 2 of 2 · Daily Habit'),
+            const Expanded(child: Eyebrow('Step 2 of 2')),
           ],
         ),
         const SizedBox(height: 8),

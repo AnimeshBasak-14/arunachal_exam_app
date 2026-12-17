@@ -27,7 +27,7 @@ void main() {
   test('without remote config it falls back to the weekly mock', () {
     final m = LiveMock.resolve(
         RemoteConfigService.instance, DateTime.utc(2026, 10, 22, 12));
-    expect(m.title, 'State-wide Sunday Mock');
+    expect(m.title, 'Sunday mock test');
     expect(m.testId, isNull);
     expect(m.durationMinutes, 120);
     expect(m.scheduleLabel, 'Sun, 25 Oct  ·  10:00 AM IST');

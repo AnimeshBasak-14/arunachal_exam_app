@@ -104,7 +104,6 @@ class QuestionView extends StatelessWidget {
               if (onBookmark != null)
                 IconButton(
                   tooltip: bookmarked ? 'Remove bookmark' : 'Bookmark question',
-                  visualDensity: VisualDensity.compact,
                   onPressed: onBookmark,
                   icon: Icon(
                     bookmarked
@@ -195,6 +194,11 @@ class OptionTile extends StatelessWidget {
       button: onTap != null,
       selected: state == OptionState.selected,
       label: 'Option ${letter.toUpperCase()}',
+      value: switch (state) {
+        OptionState.correct => 'Correct answer',
+        OptionState.wrong => 'Your answer, wrong',
+        _ => null,
+      },
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 240),
         curve: Curves.easeOutCubic,

@@ -1,6 +1,6 @@
 import '../../../core/services/remote_config_service.dart';
 
-/// The next state-wide mock test.
+/// The next weekly mock test.
 ///
 /// Scheduled from Remote Config (`live_mock_*` keys). When nothing is
 /// scheduled there, it falls back to the weekly Sunday 10:00 AM IST mock.
@@ -32,9 +32,8 @@ class LiveMock {
     final duration = rc.liveMockDurationMinutes > 0
         ? rc.liveMockDurationMinutes
         : _defaultDuration;
-    final title = rc.liveMockTitle.isNotEmpty
-        ? rc.liveMockTitle
-        : 'State-wide Sunday Mock';
+    final title =
+        rc.liveMockTitle.isNotEmpty ? rc.liveMockTitle : 'Sunday mock test';
     final testId = rc.liveMockTestId.isNotEmpty ? rc.liveMockTestId : null;
 
     if (configured != null &&

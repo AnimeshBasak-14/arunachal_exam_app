@@ -33,6 +33,11 @@ import 'package:arunachal_exam_app/features/plan/data/study_plan.dart';
 import 'package:arunachal_exam_app/features/plan/view/study_plan_sheet.dart';
 import 'package:arunachal_exam_app/data/state_gk_data.dart';
 import 'package:arunachal_exam_app/data/national_gk_data.dart';
+import 'package:arunachal_exam_app/features/exam/data/exam_draft.dart';
+import 'package:arunachal_exam_app/features/exam/view/exam_screen.dart';
+import 'package:arunachal_exam_app/features/legal/view/legal_screen.dart';
+import 'package:arunachal_exam_app/features/onboarding/view/onboarding_screen.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -385,4 +390,100 @@ void main() {
           size: const Size(412, 3200)));
   testWidgets('current affairs',
       (t) => shoot(t, 'current_affairs', const CurrentAffairsGkScreen()));
+
+  final paper = [
+    for (final (i, text) in const [
+      'Which river is known as the Siang in Arunachal Pradesh before it joins the Brahmaputra?',
+      'In which year did Arunachal Pradesh become a full state?',
+      'Which pass connects Tawang with the rest of the state?',
+    ].indexed)
+      Question(
+        id: 'p$i',
+        examCode: 'APSSB-CGLE',
+        year: 2024,
+        subject: 'General Studies',
+        questionText: text,
+        options: const ['(a) Sela', '(b) Dihang', '(c) 1987', '(d) Kameng'],
+        correctAnswer: 'b',
+        officialAnswer: 'b',
+        solution: 'The Siang is also called the Dihang.',
+      )
+  ];
+  Widget exam({bool study = false}) => ExamScreen(
+      examCode: 'APSSB-CGLE',
+      testType: 'full',
+      title: 'APSSB CGL 2024 Solved Paper',
+      durationMinutes: 120,
+      isStudyMode: study,
+      initialQuestions: paper);
+  testWidgets('onboarding',
+      (t) => shoot(t, 'onboarding', const OnboardingScreen(), signedIn: false));
+  testWidgets(
+      'welcome guest',
+      (t) => shoot(t, 'welcome_guest', const WelcomeScreen(),
+          signedIn: false, extra: {'guest_mode_v1': true}));
+  testWidgets(
+      'privacy', (t) => shoot(t, 'privacy', const LegalScreen(privacy: true)));
+  testWidgets(
+      'terms dark',
+      (t) => shoot(t, 'terms_dark', const LegalScreen(privacy: false),
+          dark: true));
+  testWidgets('exam', (t) => shoot(t, 'exam', exam()));
+  testWidgets(
+      'exam leave',
+      (t) => shoot(t, 'exam_leave', exam(), then: (t) async {
+            await t.tap(find.text('Dihang'));
+            await t.pump();
+            await t.binding.handlePopRoute();
+          }));
+  testWidgets(
+      'exam palette dark',
+      (t) => shoot(t, 'exam_palette_dark', exam(), dark: true, then: (t) async {
+            await t.tap(find.text('Dihang'));
+            await t.pump();
+            await t.tap(find.byIcon(CupertinoIcons.square_grid_2x2));
+          }));
+  testWidgets(
+      'exam study answered',
+      (t) => shoot(t, 'exam_study', exam(study: true),
+          then: (t) => t.tap(find.text('Sela'))));
+  testWidgets(
+      'dashboard resume',
+      (t) => shoot(t, 'dashboard_resume', const AppShell(), then: (t) async {
+            final ref =
+                ProviderScope.containerOf(t.element(find.byType(AppShell)));
+            await ref.read(examDraftProvider.notifier).save(ExamDraft(
+                  examCode: 'APSSB-CGLE',
+                  testType: 'full',
+                  title: 'APSSB CGL 2024 Solved Paper',
+                  study: false,
+                  totalSeconds: 7200,
+                  remainingSeconds: 4990,
+                  index: 1,
+                  answers: const {'p0': 'b'},
+                  marked: const {},
+                  visited: const {'p0'},
+                  questions: paper,
+                ));
+          }));
+  testWidgets(
+      'grammar leave',
+      (t) =>
+          shoot(t, 'grammar_leave', const GrammarQuizScreen(), then: (t) async {
+            await t.tap(find.byType(InkWell).at(1));
+            await settle(t, 4);
+            await t.binding.handlePopRoute();
+          }));
+  testWidgets(
+      'chatbot error',
+      (t) => shoot(t, 'chatbot_error', const ChatbotScreen(), extra: {
+            'tutor_chat_v2': jsonEncode([
+              {'u': true, 't': 'Explain Article 371H in simple words'},
+              {
+                'u': false,
+                't': 'You are offline. Connect to the internet and try again.',
+                'e': true
+              },
+            ])
+          }));
 }

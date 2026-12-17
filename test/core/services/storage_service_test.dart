@@ -75,11 +75,11 @@ void main() {
       expect(result!.name, 'Partial User');
       expect(result.email,
           'partial@example.com'); // falls back to passed emailOrPhone
-      expect(result.phone, '9876543210'); // default fallback
+      expect(result.phone, ''); // never invented
       expect(result.profilePic, 'avatar_green'); // default fallback
-      expect(result.dob, '2000-01-01'); // default fallback
+      expect(result.dob, ''); // never invented
       expect(result.rating, 0); // default fallback
-      expect(result.city, 'Itanagar'); // default fallback
+      expect(result.city, ''); // never invented
     });
 
     test('returns null when account data does not exist in SharedPreferences',

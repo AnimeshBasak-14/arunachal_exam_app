@@ -32,6 +32,7 @@ import 'features/gk/view/gk_map_screen.dart';
 import 'features/streak/view/daily_question_screen.dart';
 import 'features/streak/view/streak_screen.dart';
 import 'core/widgets/aura/wordmark.dart';
+import 'features/legal/view/legal_screen.dart';
 import 'features/learn/data/learn_deck.dart';
 import 'features/learn/view/learn_feed_screen.dart';
 import 'features/study/view/grammar_hub_screen.dart';
@@ -47,7 +48,9 @@ import 'package:firebase_performance/firebase_performance.dart';
 import 'core/services/remote_config_service.dart';
 import 'core/services/fcm_service.dart';
 import 'features/account/view/account_screen.dart';
+import 'features/auth/data/guest_mode.dart';
 import 'features/exam/data/attempt.dart';
+import 'features/exam/data/exam_draft.dart';
 import 'features/exam/view/exam_screen.dart';
 import 'features/exam/view/result_screen.dart';
 import 'features/learn/data/learn_content.dart';
@@ -113,8 +116,8 @@ void main() async {
     debugPrint("Performance monitoring initialization skipped: $e");
   }
 
-  // Remote Config and messaging (which can show the notification
-  // permission prompt) start after the first frame so launch isn't blocked.
+  // Remote Config and messaging start after the first frame so launch isn't
+  // blocked.
 
   // Initialize notifications (skip on web where native notifications plugin is unsupported)
   if (!kIsWeb) {
@@ -150,6 +153,7 @@ final isLoggedInProvider = Provider<bool>((ref) {
 final routerProvider = Provider<GoRouter>((ref) {
   final onboardingCompleted = ref.watch(onboardingViewModelProvider);
   final isLoggedIn = ref.watch(isLoggedInProvider);
+  final guest = ref.watch(guestModeProvider);
 
   final analytics = ref.watch(firebaseServiceProvider).analytics;
 
@@ -159,6 +163,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (analytics != null) FirebaseAnalyticsObserver(analytics: analytics),
     ],
     redirect: (context, state) {
+      if (legalRoutes.contains(state.matchedLocation)) return null;
       final isGoingToOnboarding = state.matchedLocation == '/onboarding';
       final isGoingToWelcome = state.matchedLocation == '/welcome';
       final isGoingToLogin = state.matchedLocation == '/login';
@@ -194,19 +199,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         if (state.matchedLocation == '/') {
           return '/home';
         }
-        if (state.matchedLocation == '/home' ||
-            state.matchedLocation == '/syllabus' ||
-            state.matchedLocation == '/state-gk' ||
-            state.matchedLocation == '/current-affairs-gk' ||
-            state.matchedLocation == '/exams-hub' ||
-            state.matchedLocation == '/pyq-hub' ||
-            state.matchedLocation == '/mock-hub' ||
-            state.matchedLocation == '/grammar-hub' ||
-            state.matchedLocation == '/learn' ||
-            state.matchedLocation == '/gk-map' ||
-            state.matchedLocation == '/bookmarks') {
-          return null;
-        }
+        if (openRoutes.contains(state.matchedLocation)) return null;
         if (!isAuthRoute && !isLoggedIn) {
           return '/welcome';
         }
@@ -218,7 +211,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         return isGoingToOnboarding ? null : '/onboarding';
       }
 
-      // 4. If not logged in and not on auth routes or public news route, redirect to welcome page
+      // 4. Looking around without an account: study pages open, the rest asks
+      // for one.
+      if (guest && state.matchedLocation == '/') return '/home';
+      if (guest && openRoutes.contains(state.matchedLocation)) return null;
+
+      // 5. If not logged in and not on auth routes or public news route, redirect to welcome page
       if (!isLoggedIn && !isAuthRoute && !isPublicRoute) {
         return '/welcome';
       }
@@ -255,6 +253,14 @@ final routerProvider = Provider<GoRouter>((ref) {
                 )
               : const RegisterScreen());
         },
+      ),
+      GoRoute(
+        path: '/privacy',
+        builder: (context, state) => const LegalScreen(privacy: true),
+      ),
+      GoRoute(
+        path: '/terms',
+        builder: (context, state) => const LegalScreen(privacy: false),
       ),
       GoRoute(
         path: '/forgot-password',
@@ -317,6 +323,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             durationMinutes: int.tryParse(q['duration'] ?? ''),
             isStudyMode: q['study'] == 'true' || q['mode'] == 'study',
             initialQuestions: extra is List<Question> ? extra : null,
+            draft: extra is ExamDraft ? extra : null,
           );
         },
       ),

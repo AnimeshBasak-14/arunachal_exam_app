@@ -150,7 +150,7 @@ button { cursor: pointer; }
 .hero { background: var(--chrome); color: var(--on-chrome); border-radius: 24px; padding: clamp(24px, 5vw, 48px); margin-bottom: 24px; position: relative; overflow: hidden; }
 .hero h1 { margin-bottom: .3em; }
 .hero p { color: var(--chrome-muted); max-width: 52ch; }
-.hero .btn.primary { background: var(--tint); color: #010101; }
+.hero .btn.primary { background: #d2ddd4; color: #010101; }
 .hero .btn { background: transparent; color: var(--on-chrome); border-color: rgba(255, 255, 255, 0.25); }
 .hero .btn.primary { border: 0; }
 
@@ -221,3 +221,9 @@ table.kf td:first-child { font-weight: 500; }
 
 .toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); background: var(--chrome); color: var(--on-chrome); padding: 10px 18px; border-radius: 99px; font-size: .9rem; z-index: 50; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+.foot { max-width: 1080px; margin: 0 auto; padding: 40px 0 24px; color: var(--ink-faint); font-size: 14px; }
+.foot p { margin: 0; }
+.foot a { display: inline-block; padding: 12px 16px 12px 0; color: var(--ink-muted); }
+.tint .eyebrow { color: var(--on-tint); }
+#main:focus { outline: none; }

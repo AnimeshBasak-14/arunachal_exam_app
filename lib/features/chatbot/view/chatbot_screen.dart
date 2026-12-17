@@ -6,7 +6,9 @@ import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
+import '../../../core/constants/app_constants.dart';
 import '../../../core/services/ai_service.dart';
 import '../../../core/services/service_providers.dart';
 import '../../../core/theme/aura.dart';
@@ -136,11 +138,26 @@ class _ChatbotScreenState extends ConsumerState<ChatbotScreen> {
       _msgs.add(_Msg(false, reply));
     } on AiException catch (e) {
       _msgs.add(_Msg(false, e.message, error: true));
+    } catch (_) {
+      _msgs.add(const _Msg(
+          false, 'The tutor could not answer. Check your connection.',
+          error: true));
     }
     if (!mounted) return;
     setState(() => _busy = false);
     _save();
     _toBottom();
+  }
+
+  /// Sends the question before a failed answer again.
+  void _retry() {
+    if (_busy || _msgs.length < 2 || !_msgs.last.error) return;
+    final asked = _msgs[_msgs.length - 2];
+    setState(() {
+      _msgs.removeRange(_msgs.length - 2, _msgs.length);
+      _pendingImage = asked.image;
+    });
+    _send(asked.text);
   }
 
   Future<void> _attach() async {
@@ -168,7 +185,7 @@ class _ChatbotScreenState extends ConsumerState<ChatbotScreen> {
           source: source, maxWidth: 1000, maxHeight: 1000, imageQuality: 72);
       if (f == null) return;
       final bytes = await f.readAsBytes();
-      setState(() => _pendingImage = base64Encode(bytes));
+      if (mounted) setState(() => _pendingImage = base64Encode(bytes));
     } catch (_) {
       _snack('Couldn\'t open the photo.');
     }
@@ -177,11 +194,20 @@ class _ChatbotScreenState extends ConsumerState<ChatbotScreen> {
   Future<void> _mic() async {
     if (_listening) {
       await _speech.stop();
-      setState(() => _listening = false);
+      if (mounted) setState(() => _listening = false);
       return;
     }
+    void ended() {
+      if (mounted) setState(() => _listening = false);
+    }
+
     final ok = await _speech.initialize(
-        onError: (_) => setState(() => _listening = false));
+      onError: (_) => ended(),
+      onStatus: (s) {
+        if (s == 'done' || s == 'notListening') ended();
+      },
+    );
+    if (!mounted) return;
     if (!ok) {
       _snack('Voice input needs microphone permission.');
       return;
@@ -189,11 +215,15 @@ class _ChatbotScreenState extends ConsumerState<ChatbotScreen> {
     HapticFeedback.selectionClick();
     setState(() => _listening = true);
     await _speech.listen(
-      onResult: (r) => setState(() {
-        _input.text = r.recognizedWords;
-        _input.selection = TextSelection.collapsed(offset: _input.text.length);
-        if (r.finalResult) _listening = false;
-      }),
+      onResult: (r) {
+        if (!mounted) return;
+        setState(() {
+          _input.text = r.recognizedWords;
+          _input.selection =
+              TextSelection.collapsed(offset: _input.text.length);
+          if (r.finalResult) _listening = false;
+        });
+      },
       listenOptions: stt.SpeechListenOptions(
           listenMode: stt.ListenMode.dictation, localeId: 'en_IN'),
     );
@@ -205,8 +235,22 @@ class _ChatbotScreenState extends ConsumerState<ChatbotScreen> {
   }
 
   void _newChat() {
+    final old = _msgs;
     setState(() => _msgs = []);
     _save();
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: const Text('Chat cleared'),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () {
+            if (!mounted) return;
+            setState(() => _msgs = [...old, ..._msgs]);
+            _save();
+          },
+        ),
+      ));
   }
 
   @override
@@ -249,7 +293,11 @@ class _ChatbotScreenState extends ConsumerState<ChatbotScreen> {
                       itemCount: _msgs.length + (_busy ? 1 : 0),
                       itemBuilder: (_, i) => i == _msgs.length
                           ? const _Typing()
-                          : _Bubble(msg: _msgs[i]),
+                          : _Bubble(
+                              msg: _msgs[i],
+                              onRetry: i == _msgs.length - 1 && !_busy
+                                  ? _retry
+                                  : null),
                     ),
             ),
             if (_pendingImage != null)
@@ -365,7 +413,16 @@ class _ChatbotScreenState extends ConsumerState<ChatbotScreen> {
 
 class _Bubble extends StatelessWidget {
   final _Msg msg;
-  const _Bubble({required this.msg});
+  final VoidCallback? onRetry;
+  const _Bubble({required this.msg, this.onRetry});
+
+  /// Opens a ready-written email about this answer.
+  void _report() => launchUrl(Uri(
+        scheme: 'mailto',
+        path: AppConstants.supportEmail,
+        query: 'subject=${Uri.encodeComponent('Report a tutor answer')}'
+            '&body=${Uri.encodeComponent('What is wrong with it?\n\n\nThe answer:\n${msg.text}')}',
+      ));
 
   @override
   Widget build(BuildContext context) {
@@ -426,11 +483,15 @@ class _Bubble extends StatelessWidget {
               ),
             ),
           if (!user && !msg.error)
-            Align(
-              alignment: Alignment.centerRight,
-              child: IconButton(
+            Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+              if (AppConstants.supportEmail.isNotEmpty)
+                IconButton(
+                  tooltip: 'Report this answer',
+                  icon: Icon(CupertinoIcons.flag, size: 16, color: a.inkFaint),
+                  onPressed: _report,
+                ),
+              IconButton(
                 tooltip: 'Copy',
-                visualDensity: VisualDensity.compact,
                 icon: Icon(CupertinoIcons.doc_on_doc,
                     size: 16, color: a.inkFaint),
                 onPressed: () {
@@ -439,7 +500,9 @@ class _Bubble extends StatelessWidget {
                       .showSnackBar(const SnackBar(content: Text('Copied')));
                 },
               ),
-            ),
+            ]),
+          if (msg.error && onRetry != null)
+            TextButton(onPressed: onRetry, child: const Text('Try again')),
         ]),
       ),
     );

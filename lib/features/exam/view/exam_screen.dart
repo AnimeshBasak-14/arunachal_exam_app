@@ -20,6 +20,7 @@ import '../../../core/widgets/ai_explain_sheet.dart';
 import '../../../core/widgets/aura/aura_widgets.dart';
 import '../../auth/viewmodel/auth_viewmodel.dart';
 import '../data/attempt.dart';
+import '../data/exam_draft.dart';
 import 'question_view.dart';
 import '../../streak/data/time_tracker.dart';
 import '../../streak/data/coins.dart';
@@ -41,6 +42,9 @@ class ExamScreen extends ConsumerStatefulWidget {
   final bool isStudyMode;
   final List<Question>? initialQuestions;
 
+  /// Continue this unfinished test instead of loading a new one.
+  final ExamDraft? draft;
+
   const ExamScreen({
     super.key,
     required this.examCode,
@@ -54,6 +58,7 @@ class ExamScreen extends ConsumerStatefulWidget {
     this.durationMinutes,
     this.isStudyMode = false,
     this.initialQuestions,
+    this.draft,
   });
 
   @override
@@ -62,7 +67,7 @@ class ExamScreen extends ConsumerStatefulWidget {
 
 class _ExamScreenState extends ConsumerState<ExamScreen> {
   final _scaffold = GlobalKey<ScaffoldState>();
-  final _page = PageController();
+  late final _page = PageController(initialPage: widget.draft?.index ?? 0);
   final _remaining = ValueNotifier<int>(0);
 
   List<Question> _qs = const [];
@@ -74,14 +79,21 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
   int _totalSeconds = 0;
   Timer? _timer;
   bool _submitted = false;
+  late final AppLifecycleListener _lifecycle;
+  late final ExamDraftNotifier _drafts;
+  ({DateTime at, int remaining})? _away;
 
-  bool get _study => widget.isStudyMode;
+  bool get _study => widget.draft?.study ?? widget.isStudyMode;
+  String get _examCode => widget.draft?.examCode ?? widget.examCode;
+  String? get _testId => widget.draft?.testId ?? widget.testId;
+  String? get _paperType => widget.draft?.paperType ?? widget.paperType;
   bool get _isMobile =>
       !kIsWeb &&
       (defaultTargetPlatform == TargetPlatform.android ||
           defaultTargetPlatform == TargetPlatform.iOS);
 
   String get _title {
+    if (widget.draft != null) return widget.draft!.title;
     if (widget.title?.trim().isNotEmpty ?? false) return widget.title!.trim();
     if (_qs.isNotEmpty && _qs.first.testTitle.isNotEmpty) {
       return _qs.first.testTitle;
@@ -95,8 +107,21 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
   @override
   void initState() {
     super.initState();
+    _drafts = ref.read(examDraftProvider.notifier);
+    _lifecycle = AppLifecycleListener(onHide: _onAway, onShow: _onBack);
+    final draft = widget.draft;
     final initial = widget.initialQuestions;
-    if (initial != null && initial.isNotEmpty) {
+    if (draft != null) {
+      _qs = draft.questions;
+      _loading = false;
+      _answers.addAll(draft.answers);
+      _marked.addAll(draft.marked);
+      _visited.addAll(draft.visited);
+      _index = draft.index;
+      _totalSeconds = draft.totalSeconds;
+      _remaining.value = draft.remainingSeconds;
+      if (!_study) _startTimer();
+    } else if (initial != null && initial.isNotEmpty) {
       _ready(List.of(initial),
           widget.durationMinutes ?? _bucketMinutes(initial.length));
     } else {
@@ -104,8 +129,84 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
     }
   }
 
+  /// Phones stop timers in the background. Remember when the app went away
+  /// and take that time off the clock on return, as a real exam would.
+  void _onAway() {
+    _saveDraft();
+    if (!_study && (_timer?.isActive ?? false)) {
+      _away = (at: DateTime.now(), remaining: _remaining.value);
+    }
+  }
+
+  void _onBack() {
+    final away = _away;
+    _away = null;
+    if (away == null || _submitted) return;
+    final left = away.remaining - DateTime.now().difference(away.at).inSeconds;
+    _remaining.value = math.max(0, math.min(_remaining.value, left));
+  }
+
+  void _saveDraft() {
+    if (_submitted || _qs.isEmpty || _answers.isEmpty) return;
+    unawaited(_drafts.save(ExamDraft(
+      examCode: _examCode,
+      testType: widget.testType,
+      testId: _testId,
+      paperType: _paperType,
+      title: _title,
+      study: _study,
+      totalSeconds: _totalSeconds,
+      remainingSeconds: _remaining.value,
+      index: _index,
+      answers: Map.of(_answers),
+      marked: Set.of(_marked),
+      visited: Set.of(_visited),
+      questions: _qs,
+    )));
+  }
+
+  /// Called once a fresh paper is ready. An unfinished test would be replaced
+  /// by the first answer, so ask before that happens.
+  Future<void> _offerDraft() async {
+    final draft = ref.read(examDraftProvider);
+    if (draft == null || draft.answered == 0 || widget.draft != null) return;
+    final same = draft.key ==
+        ExamDraft.keyFor(
+            testId: _testId, examCode: _examCode, title: _title, study: _study);
+    final resume = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        title: Text(same
+            ? 'Continue where you stopped?'
+            : 'You have an unfinished test'),
+        content: Text(same
+            ? '${draftSummary(draft)}. Starting again deletes those answers.'
+            : '${draft.title}: ${draftSummary(draft)}. Starting this one replaces it.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(same ? 'Start again' : 'Start this one'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: FilledButton.styleFrom(minimumSize: const Size(110, 48)),
+            child: const Text('Continue'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    if (resume == true) {
+      context.pushReplacement('/mock-test/resume/draft', extra: draft);
+    } else {
+      await _drafts.clear();
+    }
+  }
+
   @override
   void dispose() {
+    _lifecycle.dispose();
     _timer?.cancel();
     _page.dispose();
     _remaining.dispose();
@@ -122,7 +223,13 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
       _loading = false;
       if (qs.isNotEmpty) _visited.add(qs.first.id);
     });
-    if (!_study && qs.isNotEmpty) _startTimer();
+    if (qs.isEmpty) return;
+    // The clock starts after the question about an unfinished test, if any.
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      await _offerDraft();
+      if (mounted && !_study && !_submitted) _startTimer();
+    });
   }
 
   /// Same selection rules as before the redesign: a specific paper by
@@ -228,6 +335,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
         return;
       }
       _remaining.value--;
+      if (_remaining.value % 15 == 0) _saveDraft();
       if (_isMobile && _remaining.value <= 5 && _remaining.value > 0) {
         HapticFeedback.lightImpact();
       }
@@ -244,6 +352,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
   void _select(Question q, String letter) {
     if (_study && _answers.containsKey(q.id)) return; // first answer is final
     setState(() => _answers[q.id] = letter);
+    _saveDraft();
   }
 
   ({int answered, int marked, int notAnswered}) get _counts {
@@ -294,19 +403,20 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
   }
 
   Future<bool> _confirmLeave() async {
+    if (_answers.isEmpty) return true; // nothing to lose
     final a = context.aura;
     final leave = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Leave this test?'),
         content: Text(_study
-            ? 'Your progress in this session will not be saved.'
-            : 'Your answers will be lost and this attempt will not be scored. To get your score, submit instead.'),
+            ? 'Your answers are saved. Continue from the dashboard when you like.'
+            : 'Your answers are saved and the clock stops until you come back. Continue from the dashboard, or stay and submit to get your score.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text('Leave',
-                style: AuraType.sans(14, a.danger, weight: FontWeight.w600)),
+            child: Text('Save and leave',
+                style: AuraType.sans(14, a.inkMuted, weight: FontWeight.w600)),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -316,6 +426,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
         ],
       ),
     );
+    if (leave == true) _saveDraft();
     return leave ?? false;
   }
 
@@ -323,6 +434,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
     if (_submitted || _qs.isEmpty) return;
     _submitted = true;
     _timer?.cancel();
+    unawaited(_drafts.clear());
 
     int correct = 0, wrong = 0, left = 0, ungraded = 0;
     double score = 0, maxScore = 0;
@@ -372,9 +484,9 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
         '${now.year}-${two(now.month)}-${two(now.day)} ${two(now.hour)}:${two(now.minute)}';
 
     final record = <String, dynamic>{
-      'examCode': widget.examCode,
+      'examCode': _examCode,
       'testTitle': _title,
-      'testId': widget.testId,
+      'testId': _testId,
       'mode': _study ? 'study' : 'exam',
       'score': score,
       'maxScore': maxScore,
@@ -407,9 +519,9 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
     // A finished paper counts as studying today.
     StreakService(ref.read(sharedPreferencesProvider)).checkAndUpdateStreak();
     ref.read(coinsProvider.notifier).award(
-        'paper:${record['date']}:${widget.testId ?? widget.examCode}',
+        'paper:${record['date']}:${_testId ?? _examCode}',
         CoinReward.finishedPaper,
-        'Finished a ${widget.paperType == 'PYQ' ? 'paper' : 'mock'}');
+        'Finished a ${_paperType == 'PYQ' ? 'paper' : 'mock'}');
 
     final history = List<String>.from(storage.getQuizHistory())
       ..insert(0, jsonEncode(record));
@@ -417,7 +529,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
 
     try {
       await firebase.logQuizCompleted(
-        examCode: widget.examCode,
+        examCode: _examCode,
         score: record['score'] as double,
         maxScore: record['maxScore'] as double,
         trophiesChange:
@@ -427,7 +539,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
       );
       if (user != null && user.email.isNotEmpty) {
         await firebase.saveQuizResultToFirestore(user.email, {
-          'examCode': widget.examCode,
+          'examCode': _examCode,
           'testTitle': record['testTitle'],
           'mode': record['mode'],
           'score': record['score'],
@@ -464,7 +576,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
 
   @override
   Widget build(BuildContext context) => TimeTracked(
-        section: widget.paperType == 'PYQ' ? 'pyq' : 'mock',
+        section: _paperType == 'PYQ' ? 'pyq' : 'mock',
         sub: 'paper',
         child: _buildContent(context),
       );
@@ -569,10 +681,13 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
     return PageView.builder(
       controller: _page,
       itemCount: _qs.length,
-      onPageChanged: (i) => setState(() {
-        _index = i;
-        _visited.add(_qs[i].id);
-      }),
+      onPageChanged: (i) {
+        setState(() {
+          _index = i;
+          _visited.add(_qs[i].id);
+        });
+        _saveDraft();
+      },
       itemBuilder: (_, i) {
         final q = _qs[i];
         return QuestionView(
@@ -612,8 +727,17 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
         // Narrow phones or large text: icon-only secondary actions.
         final compact =
             c.maxWidth < 300 + 60 * MediaQuery.textScalerOf(context).scale(1);
-        void toggleMark() =>
-            setState(() => marked ? _marked.remove(q.id) : _marked.add(q.id));
+        void toggleMark() {
+          HapticFeedback.selectionClick();
+          setState(() => marked ? _marked.remove(q.id) : _marked.add(q.id));
+          _saveDraft();
+        }
+
+        void clear() {
+          setState(() => _answers.remove(q.id));
+          _answers.isEmpty ? unawaited(_drafts.clear()) : _saveDraft();
+        }
+
         final flag = Icon(
             marked ? CupertinoIcons.flag_fill : CupertinoIcons.flag,
             size: 18);
@@ -638,13 +762,13 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
               compact
                   ? IconButton(
                       tooltip: 'Clear answer',
-                      onPressed: () => setState(() => _answers.remove(q.id)),
+                      onPressed: clear,
                       color: a.inkMuted,
                       icon: const Icon(CupertinoIcons.arrow_counterclockwise,
                           size: 18),
                     )
                   : TextButton(
-                      onPressed: () => setState(() => _answers.remove(q.id)),
+                      onPressed: clear,
                       style: TextButton.styleFrom(foregroundColor: a.inkMuted),
                       child: const Text('Clear'),
                     ),
@@ -743,8 +867,8 @@ class _TopBar extends StatelessWidget {
               borderRadius: BorderRadius.circular(99),
               onTap: onPalette,
               child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                constraints: const BoxConstraints(minHeight: 48),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(99),
                   border: Border.all(color: a.hairline),
@@ -889,7 +1013,13 @@ class _Cell extends StatelessWidget {
     }
     return Semantics(
       button: true,
-      label: 'Question $number',
+      selected: current,
+      label: [
+        'Question $number',
+        if (answered) 'answered' else if (visited) 'not answered',
+        if (marked) 'marked for review',
+      ].join(', '),
+      excludeSemantics: true,
       child: InkWell(
         customBorder: const CircleBorder(),
         onTap: onTap,

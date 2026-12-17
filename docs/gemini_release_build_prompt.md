@@ -158,8 +158,8 @@ marked with an asterisk.
 2. Sign in with a test account works and opens the Dashboard.
 3. Dashboard*: greeting, the chosen exam goal as a large serif title, the bell
    icon, the Previous Year Papers carousel (switch APPSC / APSSB / Police), the
-   Live Mock Arena card with a ticking countdown, the Study shelf list.
-4. Tap **Enroll in Mock**: the button changes to "You're enrolled" and a
+   Weekly mock card with a ticking countdown, the Study shelf list.
+4. Tap **Remind me**: the button changes to "Reminder set" and a
    message confirms the reminder.
 5. PYQ Library tab*: papers grouped by year; search and the department tabs
    filter the list; tapping a paper opens a sheet with "Begin exam mode" and

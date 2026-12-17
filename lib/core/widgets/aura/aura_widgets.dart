@@ -129,7 +129,9 @@ class ChromeHeader extends StatelessWidget {
 }
 
 /// Frosted panel with an ultra-thin border.
-class GlassCard extends StatelessWidget {
+///
+/// A card with [onTap] dips slightly while a finger is on it.
+class GlassCard extends StatefulWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
   final VoidCallback? onTap;
@@ -148,24 +150,41 @@ class GlassCard extends StatelessWidget {
   });
 
   @override
+  State<GlassCard> createState() => _GlassCardState();
+}
+
+class _GlassCardState extends State<GlassCard> {
+  bool _pressed = false;
+
+  @override
   Widget build(BuildContext context) {
     final a = context.aura;
-    final shape = BorderRadius.circular(radius);
-    return DecoratedBox(
+    final w = widget;
+    final shape = BorderRadius.circular(w.radius);
+    final card = DecoratedBox(
       decoration: BoxDecoration(
-        color: elevated ? a.surfaceSolid : a.surface,
+        color: w.elevated ? a.surfaceSolid : a.surface,
         borderRadius: shape,
-        border: Border.all(color: borderColor ?? a.hairline, width: 0.8),
-        boxShadow: elevated ? a.elevatedShadow : a.shadow,
+        border: Border.all(color: w.borderColor ?? a.hairline, width: 0.8),
+        boxShadow: w.elevated ? a.elevatedShadow : a.shadow,
       ),
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
           borderRadius: shape,
-          onTap: onTap,
-          child: Padding(padding: padding, child: child),
+          onTap: w.onTap,
+          onHighlightChanged:
+              w.onTap == null ? null : (v) => setState(() => _pressed = v),
+          child: Padding(padding: w.padding, child: w.child),
         ),
       ),
+    );
+    if (w.onTap == null) return card;
+    return AnimatedScale(
+      scale: _pressed && !MediaQuery.disableAnimationsOf(context) ? 0.985 : 1,
+      duration: const Duration(milliseconds: 140),
+      curve: Curves.easeOutCubic,
+      child: card,
     );
   }
 }
@@ -243,33 +262,44 @@ class SegmentedTabs extends StatelessWidget {
       child: Row(
         children: [
           for (int i = 0; i < labels.length; i++)
-            InkWell(
-              borderRadius: BorderRadius.circular(8),
-              onTap: () => onChanged(i),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(2, 8, 18, 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    AnimatedDefaultTextStyle(
-                      duration: const Duration(milliseconds: 200),
-                      style: AuraType.sans(
-                        14,
-                        i == selected ? a.ink : a.inkFaint,
-                        weight:
-                            i == selected ? FontWeight.w600 : FontWeight.w500,
+            Semantics(
+              button: true,
+              selected: i == selected,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: () {
+                  if (i != selected) HapticFeedback.selectionClick();
+                  onChanged(i);
+                },
+                child: Container(
+                  constraints:
+                      const BoxConstraints(minHeight: 48, minWidth: 48),
+                  padding: const EdgeInsets.fromLTRB(2, 8, 18, 8),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      AnimatedDefaultTextStyle(
+                        duration: const Duration(milliseconds: 200),
+                        style: AuraType.sans(
+                          14,
+                          i == selected ? a.ink : a.inkFaint,
+                          weight:
+                              i == selected ? FontWeight.w600 : FontWeight.w500,
+                        ),
+                        child: Text(labels[i]),
                       ),
-                      child: Text(labels[i]),
-                    ),
-                    const SizedBox(height: 6),
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 240),
-                      curve: Curves.easeOutCubic,
-                      height: 1.6,
-                      width: i == selected ? 22 : 0,
-                      color: a.accent,
-                    ),
-                  ],
+                      const SizedBox(height: 6),
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 240),
+                        curve: Curves.easeOutCubic,
+                        height: 1.6,
+                        width: i == selected ? 22 : 0,
+                        color: a.accent,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -359,12 +389,15 @@ class SkeletonBox extends StatelessWidget {
       {super.key, this.width, required this.height, this.radius = 12});
 
   @override
-  Widget build(BuildContext context) => Container(
-        width: width,
-        height: height,
-        decoration: BoxDecoration(
-          color: context.aura.hairline.withValues(alpha: 0.6),
-          borderRadius: BorderRadius.circular(radius),
+  Widget build(BuildContext context) => Semantics(
+        label: 'Loading',
+        child: Container(
+          width: width,
+          height: height,
+          decoration: BoxDecoration(
+            color: context.aura.hairline.withValues(alpha: 0.6),
+            borderRadius: BorderRadius.circular(radius),
+          ),
         ),
       );
 }

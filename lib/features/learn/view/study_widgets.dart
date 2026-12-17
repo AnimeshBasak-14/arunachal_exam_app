@@ -169,7 +169,8 @@ class StudyPage extends StatelessWidget {
             slivers: [
               AuraSliverBar(
                 title: Text(title),
-                onBack: () => context.pop(),
+                onBack: () =>
+                    context.canPop() ? context.pop() : context.go('/'),
                 actions: [
                   ...actions,
                   if (coinSpot != null) HiddenCoin(coinSpot!),
