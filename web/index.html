@@ -261,6 +261,7 @@
             box-shadow: 0 20px 40px rgba(15, 23, 42, 0.08), 0 0 20px rgba(46, 139, 87, 0.06);
         }
         .dock-item {
+            border: 0; background: transparent; font: inherit;
             display: flex; flex-direction: column; align-items: center; gap: 3px;
             color: var(--text-secondary); text-decoration: none;
             padding: 8px 12px; border-radius: 24px;
@@ -314,7 +315,7 @@
         }
         .news-card { margin-bottom: 24px; }
         .banner-icon { font-size: 24px; }
-        .banner-content h4 { font-size: 15px; margin-bottom: 4px; color: white; }
+        .banner-content :is(h2,h4) { font-size: 15px; margin-bottom: 4px; color: white; }
         .banner-content p { font-size: 13px; color: rgba(255, 255, 255, 0.9); }
 
         .wotd-card { margin-bottom: 24px; position: relative; overflow: hidden; }
@@ -575,6 +576,12 @@
             .pillars-grid { grid-template-columns: repeat(4, 1fr); }
             .chat-container { height: calc(100vh - 250px); }
         }
+      .streak-pill,.wotd-label {color:#875708}
+        .wotd-pos {color:#0b716a}
+        #page-home a,.dock-item.active {color:#216b43}
+        @media(prefers-reduced-motion:reduce){
+          .orb,.streak-pill,.dock-item,.page {animation:none!important;transition:none!important}
+        }
     </style>
 </head>
 <body>
@@ -592,7 +599,7 @@
             </div>
             <div class="topbar-right">
                 <div class="streak-pill">🔥 12</div>
-                <button class="icon-btn">
+                <button class="icon-btn" type="button" aria-label="Open exam updates" onclick="navTo('ca')">
                     <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2zm-2 1H8v-6c0-2.48 1.51-4.5 4-4.5s4 2.02 4 4.5v6z"/></svg>
                     <div class="badge"></div>
                 </button>
@@ -610,7 +617,7 @@
             <div class="banner">
                 <div class="banner-icon">📣</div>
                 <div class="banner-content">
-                    <h4>APSSB CGL 2025 Notification Released!</h4>
+                    <h2>APSSB CGL 2025 Notification Released!</h2>
                     <p>Application deadline: Nov 15, 2025. Check official pattern and syllabus now.</p>
                 </div>
             </div>
@@ -673,7 +680,7 @@
                     <h3>📰 Daily Current Affairs & GK</h3>
                     <a href="#" onclick="navTo('ca')">View All →</a>
                 </div>
-                <div class="ca-scroll" id="home-news-scroll">
+                <div class="ca-scroll" id="home-news-scroll" tabindex="0" role="region" aria-label="Current affairs">
                     <!-- Populated by JS -->
                 </div>
             </div>
@@ -911,27 +918,27 @@
 
     <!-- Dock Navigation -->
     <nav class="dock-container glass-panel">
-        <div class="dock-item active" onclick="nav('home', this)">
+        <button type="button" class="dock-item active" aria-current="page" onclick="nav('home', this)">
             <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
             <span>Home</span>
-        </div>
-        <div class="dock-item" onclick="nav('exams', this)">
+        </button>
+        <button type="button" class="dock-item" onclick="nav('exams', this)">
             <svg viewBox="0 0 24 24"><path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm2 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
             <span>Exams</span>
-        </div>
-        <div class="dock-item" onclick="nav('ai', this)">
+        </button>
+        <button type="button" class="dock-item" onclick="nav('ai', this)">
             <svg viewBox="0 0 24 24"><path d="M12 2c5.52 0 10 4.48 10 10s-4.48 10-10 10S2 17.52 2 12 6.48 2 12 2zm0 2c-4.42 0-8 3.58-8 8s3.58 8 8 8 8-3.58 8-8-3.58-8-8-8zm-1 3h2v4h-2V7zm1 9C10.9 16 10 15.1 10 14c0-1.1.9-2 2-2s2 .9 2 2c0 1.1-.9 2-2 2z"/></svg>
             <span>AI Tutor</span>
-        </div>
+        </button>
         <div class="dock-sep"></div>
-        <div class="dock-item" onclick="nav('ca', this)">
+        <button type="button" class="dock-item" onclick="nav('ca', this)">
             <svg viewBox="0 0 24 24"><path d="M20 3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H4V5h16v14zm-2-12H6v2h12V7zm0 4H6v2h12v-2zm-5 4H6v2h7v-2z"/></svg>
             <span>CA & GK</span>
-        </div>
-        <div class="dock-item" onclick="nav('profile', this)">
+        </button>
+        <button type="button" class="dock-item" onclick="nav('profile', this)">
             <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
             <span>Profile</span>
-        </div>
+        </button>
     </nav>
 
     <!-- Modals -->
@@ -1073,8 +1080,8 @@
             document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
             document.getElementById('page-' + pageId).classList.add('active');
             
-            document.querySelectorAll('.dock-item').forEach(d => d.classList.remove('active'));
-            if(el) el.classList.add('active');
+            document.querySelectorAll('.dock-item').forEach(d => { d.classList.remove('active'); d.removeAttribute('aria-current'); });
+            if(el) { el.classList.add('active'); el.setAttribute('aria-current', 'page'); }
             window.scrollTo({top:0, behavior:'smooth'});
 
             if(pageId === 'profile') animateProfile();
