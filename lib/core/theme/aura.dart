@@ -203,6 +203,12 @@ class AuraType {
 class AuraSpace {
   AuraSpace._();
   static const double gutter = 20;
-  static const double radius = 20;
-  static const double radiusS = 14;
+
+  // Corners. The closer an element sits to the edge of the screen, the
+  // rounder it is.
+  static const double radiusXS = 12; // thumbnails, small marks
+  static const double radiusS = 20; // answer options, snack bars
+  static const double radius = 28; // cards, inputs
+  static const double radiusL = 32; // sheets, dialogs, the drawer
+  static const double pill = 99; // chips, progress bars
 }

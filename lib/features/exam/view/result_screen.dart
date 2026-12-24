@@ -397,14 +397,14 @@ class _MiniBar extends StatelessWidget {
         alignment: Alignment.bottomCenter,
         decoration: BoxDecoration(
           color: a.hairline.withValues(alpha: 0.5),
-          borderRadius: BorderRadius.circular(5),
+          borderRadius: BorderRadius.circular(AuraSpace.radiusXS),
         ),
         child: FractionallySizedBox(
           heightFactor: clamped,
           child: Container(
             decoration: BoxDecoration(
               color: isCurrent ? a.accent : a.inkMuted.withValues(alpha: 0.6),
-              borderRadius: BorderRadius.circular(5),
+              borderRadius: BorderRadius.circular(AuraSpace.radiusXS),
             ),
           ),
         ),
@@ -424,7 +424,7 @@ class _ProportionBar extends StatelessWidget {
     final total = correct + wrong + left;
     if (total == 0) return const SizedBox.shrink();
     return ClipRRect(
-      borderRadius: BorderRadius.circular(99),
+      borderRadius: BorderRadius.circular(AuraSpace.pill),
       child: SizedBox(
         height: 6,
         child: Row(
@@ -477,7 +477,7 @@ class _Stat extends StatelessWidget {
     return Expanded(
       child: GlassCard(
         padding: const EdgeInsets.fromLTRB(14, 14, 10, 14),
-        radius: 16,
+        radius: AuraSpace.radius,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -546,7 +546,7 @@ class _ReviewTileState extends State<_ReviewTile> {
 
     return GlassCard(
       onTap: () => setState(() => _open = !_open),
-      radius: 16,
+      radius: AuraSpace.radius,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

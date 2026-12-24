@@ -120,7 +120,7 @@ class _PyqLibraryScreenState extends ConsumerState<PyqLibraryScreen> {
                   itemCount: 5,
                   separatorBuilder: (_, __) => const SizedBox(height: 12),
                   itemBuilder: (_, __) =>
-                      const SkeletonBox(height: 96, radius: 20),
+                      const SkeletonBox(height: 96, radius: AuraSpace.radius),
                 ),
               ),
             ],

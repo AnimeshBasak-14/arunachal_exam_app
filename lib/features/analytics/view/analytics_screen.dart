@@ -296,7 +296,8 @@ class _SubjectBar extends StatelessWidget {
               Container(
                 height: 6,
                 decoration: BoxDecoration(
-                    color: a.hairline, borderRadius: BorderRadius.circular(99)),
+                    color: a.hairline,
+                    borderRadius: BorderRadius.circular(AuraSpace.pill)),
               ),
               TweenAnimationBuilder<double>(
                 tween: Tween(begin: 0, end: stat.accuracy),
@@ -306,7 +307,8 @@ class _SubjectBar extends StatelessWidget {
                   height: 6,
                   width: c.maxWidth * v,
                   decoration: BoxDecoration(
-                      color: a.accent, borderRadius: BorderRadius.circular(99)),
+                      color: a.accent,
+                      borderRadius: BorderRadius.circular(AuraSpace.pill)),
                 ),
               ),
             ],

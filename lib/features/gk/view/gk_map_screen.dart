@@ -515,7 +515,7 @@ class _PlaceSheet extends ConsumerWidget {
           10, 0, 10, 10 + MediaQuery.paddingOf(context).bottom),
       decoration: BoxDecoration(
         color: a.surfaceSolid,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(AuraSpace.radius),
         border: Border.all(color: a.hairline),
         boxShadow: a.elevatedShadow,
       ),

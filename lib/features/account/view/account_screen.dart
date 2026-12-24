@@ -307,13 +307,13 @@ class _ModeOption extends StatelessWidget {
       selected: selected,
       button: true,
       child: InkWell(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AuraSpace.radiusS),
         onTap: onTap,
         child: AnimatedContainer(
           duration: AuraMotion.normal,
           padding: const EdgeInsets.symmetric(vertical: 12),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(AuraSpace.radiusS),
             color: selected ? a.accentSoft : Colors.transparent,
             border: Border.all(
                 color: selected

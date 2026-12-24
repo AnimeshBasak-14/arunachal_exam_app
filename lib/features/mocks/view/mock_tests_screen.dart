@@ -104,7 +104,7 @@ class _MockTestsScreenState extends ConsumerState<MockTestsScreen> {
                 itemCount: 3,
                 separatorBuilder: (_, __) => const SizedBox(height: 10),
                 itemBuilder: (_, __) =>
-                    const SkeletonBox(height: 92, radius: 20),
+                    const SkeletonBox(height: 92, radius: AuraSpace.radius),
               ),
             ),
             error: (_, __) => _empty(),

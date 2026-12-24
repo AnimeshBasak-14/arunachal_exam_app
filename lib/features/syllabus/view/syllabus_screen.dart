@@ -285,7 +285,7 @@ class _PaperCardState extends ConsumerState<_PaperCard> {
               ),
               const SizedBox(height: 10),
               ClipRRect(
-                borderRadius: BorderRadius.circular(99),
+                borderRadius: BorderRadius.circular(AuraSpace.pill),
                 child: TweenAnimationBuilder<double>(
                   tween: Tween(end: keys.isEmpty ? 0 : n / keys.length),
                   duration: AuraMotion.slow,

@@ -267,7 +267,7 @@ class SegmentedTabs extends StatelessWidget {
               button: true,
               selected: i == selected,
               child: InkWell(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(AuraSpace.radiusXS),
                 onTap: () {
                   if (i != selected) HapticFeedback.selectionClick();
                   onChanged(i);
@@ -322,7 +322,7 @@ class Tag extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(99),
+        borderRadius: BorderRadius.circular(AuraSpace.pill),
         border: Border.all(color: c.withValues(alpha: 0.35), width: 0.8),
       ),
       child: Text(
@@ -387,7 +387,10 @@ class SkeletonBox extends StatelessWidget {
   final double height;
   final double radius;
   const SkeletonBox(
-      {super.key, this.width, required this.height, this.radius = 12});
+      {super.key,
+      this.width,
+      required this.height,
+      this.radius = AuraSpace.radiusXS});
 
   @override
   Widget build(BuildContext context) => Semantics(

@@ -322,7 +322,8 @@ class _LearnFeedScreenState extends ConsumerState<LearnFeedScreen> {
                     padding:
                         const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
                     decoration: BoxDecoration(
-                        color: a.ink, borderRadius: BorderRadius.circular(99)),
+                        color: a.ink,
+                        borderRadius: BorderRadius.circular(AuraSpace.pill)),
                     child: Text(_toast!,
                         style:
                             AuraType.sans(13.5, a.bg, weight: FontWeight.w600)),
@@ -378,7 +379,7 @@ class _TopicChip extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(right: 6),
       child: InkWell(
-        borderRadius: BorderRadius.circular(99),
+        borderRadius: BorderRadius.circular(AuraSpace.pill),
         onTap: onTap,
         child: AnimatedContainer(
           duration: AuraMotion.quick,
@@ -387,7 +388,7 @@ class _TopicChip extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 13),
           decoration: BoxDecoration(
             color: selected ? a.accent : Colors.transparent,
-            borderRadius: BorderRadius.circular(99),
+            borderRadius: BorderRadius.circular(AuraSpace.pill),
             border: Border.all(color: selected ? a.accent : a.hairline),
           ),
           child: Text(label,
@@ -918,7 +919,7 @@ class _Example extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
       decoration: BoxDecoration(
         color: c.withValues(alpha: 0.07),
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AuraSpace.radiusXS),
         border: Border(left: BorderSide(color: c, width: 3)),
       ),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -54,7 +54,7 @@ class LearnHero extends ConsumerWidget {
                       height: 1.45)),
               const SizedBox(height: 16),
               ClipRRect(
-                borderRadius: BorderRadius.circular(99),
+                borderRadius: BorderRadius.circular(AuraSpace.pill),
                 child: LinearProgressIndicator(
                   value: pct,
                   minHeight: 5,
@@ -105,7 +105,7 @@ class TopicTile extends ConsumerWidget {
           Text('${cards.length} cards', style: AuraType.sans(12.5, a.inkFaint)),
           const SizedBox(height: 10),
           ClipRRect(
-            borderRadius: BorderRadius.circular(99),
+            borderRadius: BorderRadius.circular(AuraSpace.pill),
             child: LinearProgressIndicator(
               value: quizzes.isEmpty ? 0 : got / quizzes.length,
               minHeight: 3,

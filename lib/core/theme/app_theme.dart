@@ -38,10 +38,6 @@ class AppTheme {
       surfaceContainerHighest: a.bgTint,
     );
 
-    final rounded = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(AuraSpace.radiusS),
-    );
-
     return base.copyWith(
       colorScheme: scheme,
       scaffoldBackgroundColor: a.bg,
@@ -79,7 +75,7 @@ class AppTheme {
           foregroundColor: a.onAccent,
           disabledBackgroundColor: a.hairline,
           minimumSize: const Size(64, 54),
-          shape: rounded,
+          shape: const StadiumBorder(),
           textStyle: AuraType.sans(15, a.onAccent, weight: FontWeight.w600),
         ),
       ),
@@ -89,7 +85,7 @@ class AppTheme {
           foregroundColor: a.onAccent,
           elevation: 0,
           minimumSize: const Size(64, 54),
-          shape: rounded,
+          shape: const StadiumBorder(),
           textStyle: AuraType.sans(15, a.onAccent, weight: FontWeight.w600),
         ),
       ),
@@ -98,7 +94,7 @@ class AppTheme {
           foregroundColor: a.ink,
           side: BorderSide(color: a.hairline),
           minimumSize: const Size(64, 54),
-          shape: rounded,
+          shape: const StadiumBorder(),
           textStyle: AuraType.sans(15, a.ink, weight: FontWeight.w600),
         ),
       ),
@@ -118,27 +114,27 @@ class AppTheme {
         prefixIconColor: a.inkFaint,
         suffixIconColor: a.inkFaint,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AuraSpace.radiusS),
+          borderRadius: BorderRadius.circular(AuraSpace.radius),
           borderSide: BorderSide(color: a.hairline),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AuraSpace.radiusS),
+          borderRadius: BorderRadius.circular(AuraSpace.radius),
           borderSide: BorderSide(color: a.hairline),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AuraSpace.radiusS),
+          borderRadius: BorderRadius.circular(AuraSpace.radius),
           borderSide: BorderSide(color: a.accent, width: 1.4),
         ),
         disabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AuraSpace.radiusS),
+          borderRadius: BorderRadius.circular(AuraSpace.radius),
           borderSide: BorderSide(color: a.hairline.withValues(alpha: 0.5)),
         ),
         errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AuraSpace.radiusS),
+          borderRadius: BorderRadius.circular(AuraSpace.radius),
           borderSide: BorderSide(color: a.danger),
         ),
         focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AuraSpace.radiusS),
+          borderRadius: BorderRadius.circular(AuraSpace.radius),
           borderSide: BorderSide(color: a.danger, width: 1.4),
         ),
       ),
@@ -149,14 +145,15 @@ class AppTheme {
         showDragHandle: true,
         dragHandleColor: a.hairline,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          borderRadius:
+              BorderRadius.vertical(top: Radius.circular(AuraSpace.radiusL)),
         ),
       ),
       dialogTheme: DialogThemeData(
         backgroundColor: a.surfaceSolid,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(AuraSpace.radiusL),
           side: BorderSide(color: a.hairline),
         ),
         titleTextStyle: AuraType.serif(22, a.ink),
@@ -166,14 +163,17 @@ class AppTheme {
         backgroundColor: a.surfaceSolid,
         surfaceTintColor: Colors.transparent,
         shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.horizontal(left: Radius.circular(28)),
+          borderRadius:
+              BorderRadius.horizontal(left: Radius.circular(AuraSpace.radiusL)),
         ),
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: a.ink,
         contentTextStyle: AuraType.sans(14, a.bg),
         behavior: SnackBarBehavior.floating,
-        shape: rounded,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AuraSpace.radiusS),
+        ),
         elevation: 0,
       ),
       progressIndicatorTheme: ProgressIndicatorThemeData(

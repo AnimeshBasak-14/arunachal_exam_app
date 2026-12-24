@@ -16,6 +16,9 @@ import '../../../core/widgets/aura/aura_widgets.dart';
 import '../../streak/data/time_tracker.dart';
 import '../../../core/theme/motion.dart';
 
+/// The tight corner that points a message at its sender.
+const double _tailRadius = 6;
+
 class _Msg {
   final bool user;
   final String text;
@@ -305,7 +308,7 @@ class _ChatbotScreenState extends ConsumerState<ChatbotScreen> {
                     AuraSpace.gutter, 0, AuraSpace.gutter, 8),
                 child: Row(children: [
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(AuraSpace.radiusXS),
                     child: Image.memory(base64Decode(_pendingImage!),
                         width: 56, height: 56, fit: BoxFit.cover),
                   ),
@@ -380,13 +383,13 @@ class _ChatbotScreenState extends ConsumerState<ChatbotScreen> {
               contentPadding:
                   const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(22),
+                  borderRadius: BorderRadius.circular(AuraSpace.radius),
                   borderSide: BorderSide(color: a.hairline)),
               enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(22),
+                  borderRadius: BorderRadius.circular(AuraSpace.radius),
                   borderSide: BorderSide(color: a.hairline)),
               focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(22),
+                  borderRadius: BorderRadius.circular(AuraSpace.radius),
                   borderSide: BorderSide(color: a.accent)),
             ),
           ),
@@ -445,16 +448,16 @@ class _Bubble extends StatelessWidget {
                   color:
                       msg.error ? a.danger.withValues(alpha: 0.3) : a.hairline),
           borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(20),
-            topRight: const Radius.circular(20),
-            bottomLeft: Radius.circular(user ? 20 : 6),
-            bottomRight: Radius.circular(user ? 6 : 20),
+            topLeft: const Radius.circular(AuraSpace.radius),
+            topRight: const Radius.circular(AuraSpace.radius),
+            bottomLeft: Radius.circular(user ? AuraSpace.radius : _tailRadius),
+            bottomRight: Radius.circular(user ? _tailRadius : AuraSpace.radius),
           ),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (msg.image != null) ...[
             ClipRRect(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AuraSpace.radiusXS),
               child: Image.memory(base64Decode(msg.image!),
                   height: 160, fit: BoxFit.cover),
             ),
@@ -477,7 +480,7 @@ class _Bubble extends StatelessWidget {
                     .copyWith(backgroundColor: a.bgTint),
                 blockquoteDecoration: BoxDecoration(
                   color: a.bgTint,
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(AuraSpace.radiusXS),
                 ),
               ),
             ),
@@ -522,7 +525,7 @@ class _Typing extends StatelessWidget {
         decoration: BoxDecoration(
           color: a.surfaceSolid,
           border: Border.all(color: a.hairline),
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(AuraSpace.radius),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           SizedBox(

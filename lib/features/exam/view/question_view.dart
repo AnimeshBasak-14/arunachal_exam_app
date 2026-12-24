@@ -189,7 +189,7 @@ class OptionTile extends StatelessWidget {
       _ => (a.hairline, a.surface, 0.8),
     };
     final dim = state == OptionState.dimmed;
-    final radius = BorderRadius.circular(16);
+    final radius = BorderRadius.circular(AuraSpace.radius);
 
     return Semantics(
       button: onTap != null,
@@ -318,7 +318,7 @@ class _PassageState extends State<_Passage> {
     final a = context.aura;
     return GlassCard(
       padding: const EdgeInsets.fromLTRB(18, 6, 8, 6),
-      radius: 16,
+      radius: AuraSpace.radius,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -382,7 +382,7 @@ class _Explanation extends StatelessWidget {
     final q = question;
     final solution = q.solution.trim();
     return GlassCard(
-      radius: 16,
+      radius: AuraSpace.radius,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -426,7 +426,7 @@ class _NetImage extends StatelessWidget {
   Widget build(BuildContext context) {
     final a = context.aura;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AuraSpace.radiusXS),
       child: Image.network(
         url,
         fit: BoxFit.contain,

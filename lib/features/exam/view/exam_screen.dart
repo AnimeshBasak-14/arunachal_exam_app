@@ -863,13 +863,13 @@ class _TopBar extends StatelessWidget {
           Material(
             type: MaterialType.transparency,
             child: InkWell(
-              borderRadius: BorderRadius.circular(99),
+              borderRadius: BorderRadius.circular(AuraSpace.pill),
               onTap: onPalette,
               child: Container(
                 constraints: const BoxConstraints(minHeight: 48),
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(99),
+                  borderRadius: BorderRadius.circular(AuraSpace.pill),
                   border: Border.all(color: a.hairline),
                 ),
                 child: Row(

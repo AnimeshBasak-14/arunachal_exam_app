@@ -192,7 +192,7 @@ class _GrammarQuizScreenState extends ConsumerState<GrammarQuizScreen> {
           const EdgeInsets.fromLTRB(AuraSpace.gutter, 4, AuraSpace.gutter, 32),
       children: [
         ClipRRect(
-          borderRadius: BorderRadius.circular(99),
+          borderRadius: BorderRadius.circular(AuraSpace.pill),
           child: LinearProgressIndicator(
               value: (_i + (picked != null ? 1 : 0)) / _qs.length,
               minHeight: 4),

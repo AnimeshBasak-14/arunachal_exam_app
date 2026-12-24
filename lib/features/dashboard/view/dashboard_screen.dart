@@ -175,7 +175,7 @@ class _Header extends ConsumerWidget {
           Text('Preparing for', style: AuraType.sans(13, a.inkFaint)),
           const SizedBox(height: 4),
           InkWell(
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(AuraSpace.radiusXS),
             onTap: () => showExamGoalSheet(context),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.end,
