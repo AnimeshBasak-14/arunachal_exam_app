@@ -6,6 +6,7 @@ import '../../../core/theme/aura.dart';
 import '../../../core/utils/math_utils.dart';
 import '../../../core/widgets/aura/aura_widgets.dart';
 import '../../../core/theme/motion.dart';
+import '../../../core/widgets/net_photo.dart';
 
 /// Option text split into its letter and body: "(b) Rs. 60,000" -> b, "Rs. 60,000".
 class ParsedOption {
@@ -236,7 +237,12 @@ class OptionTile extends StatelessWidget {
                                   height: 1.5)),
                           if (image != null && image!.trim().isNotEmpty) ...[
                             const SizedBox(height: 10),
-                            _NetImage(url: image!),
+                            // A tap here picks the option, even when the
+                            // picture failed to load.
+                            IgnorePointer(
+                              ignoring: onTap != null,
+                              child: _NetImage(url: image!),
+                            ),
                           ],
                         ],
                       ),
@@ -427,17 +433,22 @@ class _NetImage extends StatelessWidget {
     final a = context.aura;
     return ClipRRect(
       borderRadius: BorderRadius.circular(AuraSpace.radiusXS),
-      child: Image.network(
-        url,
-        fit: BoxFit.contain,
-        loadingBuilder: (ctx, child, progress) =>
-            progress == null ? child : const SkeletonBox(height: 160),
-        errorBuilder: (_, __, ___) => Container(
-          height: 64,
-          alignment: Alignment.center,
-          color: a.hairline.withValues(alpha: 0.4),
-          child: Text('Image unavailable offline',
-              style: AuraType.sans(12.5, a.inkFaint)),
+      child: AnimatedSize(
+        duration: AuraMotion.normal,
+        curve: AuraMotion.curve,
+        alignment: Alignment.topCenter,
+        child: NetPhoto(
+          url,
+          fit: BoxFit.contain,
+          decodeWidth: screenPx(context),
+          placeholder: const SkeletonBox(height: 160),
+          failed: Container(
+            height: 64,
+            alignment: Alignment.center,
+            color: a.hairline.withValues(alpha: 0.4),
+            child: Text('Image unavailable offline',
+                style: AuraType.sans(12.5, a.inkFaint)),
+          ),
         ),
       ),
     );

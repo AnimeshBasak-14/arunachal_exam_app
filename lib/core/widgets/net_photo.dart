@@ -25,9 +25,25 @@ final photoCache = CacheManager(Config(
   fileService: HttpFileService()..concurrentFetches = 3,
 ));
 
-/// Widget tests have no network or disk plugins.
-final bool _inTest =
-    !kIsWeb && Platform.environment.containsKey('FLUTTER_TEST');
+/// News pictures have their own, smaller cache, so they never push out study
+/// photos.
+final newsCache = CacheManager(Config(
+  'dawnlit_news',
+  stalePeriod: const Duration(days: 7),
+  maxNrOfCacheObjects: 150,
+  fileService: HttpFileService()..concurrentFetches = 3,
+));
+
+/// The screen's width in physical pixels, for pictures that fill it.
+int screenPx(BuildContext context) =>
+    (MediaQuery.sizeOf(context).width * MediaQuery.devicePixelRatioOf(context))
+        .round();
+
+/// Off in widget tests, which have no network or disk plugins, unless a test
+/// passes its own cache.
+@visibleForTesting
+bool netPhotoUsesCache =
+    kIsWeb || !Platform.environment.containsKey('FLUTTER_TEST');
 
 /// A network photo that is kept on the phone after the first view and
 /// retries on its own when a download fails, instead of staying blank.
@@ -40,12 +56,21 @@ class NetPhoto extends StatefulWidget {
 
   /// Shown while loading. Defaults to a shimmer box.
   final Widget? placeholder;
+
+  /// Shown instead of the usual icon when the photo can't load. It stays up
+  /// while retries run, so the page around it doesn't move. A tap retries.
+  final Widget? failed;
+
+  /// Where the photo is kept. Defaults to [photoCache].
+  final CacheManager? cache;
   const NetPhoto(
     this.url, {
     super.key,
     this.fit = BoxFit.cover,
     this.decodeWidth,
     this.placeholder,
+    this.failed,
+    this.cache,
   });
 
   @override
@@ -57,6 +82,8 @@ class _NetPhotoState extends State<NetPhoto> {
   static final _jitter = math.Random();
   int _attempt = 0;
   Timer? _retry;
+
+  CacheManager get _cache => widget.cache ?? photoCache;
 
   @override
   void didUpdateWidget(NetPhoto old) {
@@ -75,7 +102,7 @@ class _NetPhotoState extends State<NetPhoto> {
 
   void _again() {
     _retry?.cancel();
-    CachedNetworkImage.evictFromCache(widget.url, cacheManager: photoCache);
+    CachedNetworkImage.evictFromCache(widget.url, cacheManager: _cache);
     if (mounted) setState(() => _attempt++);
   }
 
@@ -86,19 +113,23 @@ class _NetPhotoState extends State<NetPhoto> {
       final ms = 1500 * (1 << _attempt) + _jitter.nextInt(700);
       _retry = Timer(Duration(milliseconds: ms), _again);
     }
+    return _retryOnTap(widget.failed ?? _icon(context));
+  }
+
+  Widget _retryOnTap(Widget child) => GestureDetector(
+      behavior: HitTestBehavior.opaque, onTap: _again, child: child);
+
+  Widget _icon(BuildContext context) {
     final a = context.aura;
-    return GestureDetector(
-      onTap: _again,
-      child: ColoredBox(
-        color: a.bgTint,
-        child: Center(
-          child: Icon(
-            _attempt >= _maxAttempts - 1
-                ? CupertinoIcons.arrow_clockwise
-                : CupertinoIcons.photo,
-            color: a.inkFaint,
-            size: 26,
-          ),
+    return ColoredBox(
+      color: a.bgTint,
+      child: Center(
+        child: Icon(
+          _attempt >= _maxAttempts - 1
+              ? CupertinoIcons.arrow_clockwise
+              : CupertinoIcons.photo,
+          color: a.inkFaint,
+          size: 26,
         ),
       ),
     );
@@ -111,16 +142,22 @@ class _NetPhotoState extends State<NetPhoto> {
       return Image.asset(widget.url.substring(6),
           fit: widget.fit, filterQuality: FilterQuality.medium);
     }
-    final loading = widget.placeholder ??
-        ColoredBox(color: context.aura.hairline.withValues(alpha: 0.6));
-    if (_inTest) {
+    final failed = widget.failed;
+    final loading = _attempt > 0 && failed != null
+        ? _retryOnTap(failed)
+        : widget.placeholder ??
+            ColoredBox(color: context.aura.hairline.withValues(alpha: 0.6));
+    if (!netPhotoUsesCache) {
       return Image.network(widget.url,
-          fit: widget.fit, errorBuilder: (_, __, ___) => loading);
+          key: ValueKey(_attempt),
+          fit: widget.fit,
+          errorBuilder: (_, __, ___) =>
+              failed == null ? loading : _retryOnTap(failed));
     }
     return CachedNetworkImage(
       key: ValueKey('${widget.url}#$_attempt'),
       imageUrl: widget.url,
-      cacheManager: photoCache,
+      cacheManager: _cache,
       httpHeaders: photoHeaders,
       fit: widget.fit,
       memCacheWidth: widget.decodeWidth,

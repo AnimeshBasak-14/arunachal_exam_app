@@ -9,6 +9,8 @@ import '../../../core/utils/links.dart';
 import '../../../core/widgets/aura/aura_widgets.dart';
 import '../../streak/data/time_tracker.dart';
 import '../../streak/view/coin_widgets.dart';
+import '../../../core/widgets/net_photo.dart';
+import '../../../core/theme/motion.dart';
 
 enum _Filter { all, arunachal, northeast, exams, videos }
 
@@ -212,6 +214,7 @@ class _StoryRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final a = context.aura;
     final isVideo = item.kind == NewsKind.video;
+    final double thumb = isVideo ? 112 : 84;
     return InkWell(
       onTap: () => _showStory(context, item),
       borderRadius: BorderRadius.circular(AuraSpace.radiusS),
@@ -255,13 +258,22 @@ class _StoryRow extends StatelessWidget {
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    Image.network(
-                      item.imageUrl!,
-                      width: isVideo ? 112 : 84,
+                    SizedBox(
+                      width: thumb,
                       height: isVideo ? 63 : 84,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) =>
-                          SizedBox(width: isVideo ? 112 : 84),
+                      // Taps belong to the row, which opens the story.
+                      child: IgnorePointer(
+                        child: NetPhoto(
+                          item.imageUrl!,
+                          cache: newsCache,
+                          // Square thumbnails crop wide photos, so they need the
+                          // width of the whole 16:9 picture.
+                          decodeWidth: ((isVideo ? 112 : 150) *
+                                  MediaQuery.devicePixelRatioOf(context))
+                              .round(),
+                          failed: ColoredBox(color: a.bgTint),
+                        ),
+                      ),
                     ),
                     if (isVideo)
                       Icon(CupertinoIcons.play_circle_fill,
@@ -297,9 +309,18 @@ void _showStory(BuildContext context, CurrentAffairsItem item) {
             const SizedBox(height: 18),
             ClipRRect(
               borderRadius: BorderRadius.circular(AuraSpace.radiusS),
-              child: Image.network(item.imageUrl!,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+              child: AnimatedSize(
+                duration: AuraMotion.normal,
+                curve: AuraMotion.curve,
+                alignment: Alignment.topCenter,
+                child: NetPhoto(
+                  item.imageUrl!,
+                  cache: newsCache,
+                  decodeWidth: screenPx(context),
+                  placeholder: const SkeletonBox(height: 180),
+                  failed: const SizedBox.shrink(),
+                ),
+              ),
             ),
           ],
           if (item.summary.isNotEmpty) ...[
