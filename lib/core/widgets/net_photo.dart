@@ -145,8 +145,7 @@ class _NetPhotoState extends State<NetPhoto> {
     final failed = widget.failed;
     final loading = _attempt > 0 && failed != null
         ? _retryOnTap(failed)
-        : widget.placeholder ??
-            ColoredBox(color: context.aura.hairline.withValues(alpha: 0.6));
+        : widget.placeholder ?? ColoredBox(color: context.aura.skeleton);
     if (!netPhotoUsesCache) {
       return Image.network(widget.url,
           key: ValueKey(_attempt),

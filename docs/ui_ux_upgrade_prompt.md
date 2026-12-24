@@ -71,11 +71,21 @@ black frame, soft pastel highlights):
 - Titles in Playfair Display (`AuraType.serif`); everything else in Inter
   (`AuraType.sans`). Numbers that change use `AuraType.digits`.
 - Small uppercase `Eyebrow` labels above titles and sections.
-- Cards are soft Child-of-Light fills with a hairline and a very soft shadow.
-- 20 px side gutter, radius 20 for cards and 14 for controls, generous vertical
-  space (24-34 px between sections).
+- **Few boxes.** Menu rows, papers, news and recent tests sit straight on the page
+  (`GlassList`, `GlassListRow`, `PaperRow`). Only text-only lists use
+  `GlassList(boxed: true)`. Cards are soft Child-of-Light fills with no outline or
+  shadow in light mode; dark cards keep a hairline (`cardEdge`) so they can be seen.
+- **Round shapes**, from `AuraSpace`: `radiusXS` 12 for small marks, `radiusS` 20
+  for thumbnails and simple options, `radius` 28 for cards and fields, `radiusL` 32
+  for sheets, dialogs and the drawer. Buttons and chips are full pills.
+- 20 px side gutter, generous vertical space (24-34 px between sections).
 - Cupertino icons, thin and quiet. No emoji in the interface.
-- Motion is short and soft: 200-260 ms, `Curves.easeOutCubic`.
+- Motion is short and soft, from `AuraMotion`: `quick` 160 ms for presses and fades,
+  `normal` 240 ms for things that open or resize, `slow` 360 ms for moving between
+  pages, all `easeOutCubic`. Turn pages and scroll from code with `glideToPage` and
+  `glideTo`, which jump when the phone asks for less motion.
+- Light haptics: `selectionClick` for changing a tab, bookmarking or clearing an
+  answer; `lightImpact` for starting or submitting a test.
 - Copy is plain, short and calm: sentence case, no exclamation marks.
 
 **Page patterns:**
@@ -86,8 +96,12 @@ black frame, soft pastel highlights):
 - **Tab pages:** the 4-tab shell in `lib/features/shell/view/app_shell.dart`.
 - **Full screen:** the Learn feed and the GK map. Overlays use `_RoundButton`-style
   controls on `surfaceSolid`.
-- **States:** loading uses `SkeletonBox`, empty and error use `AuraEmpty` with one
-  clear action, offline shows a quiet one-line note.
+- **Pictures** from the internet use `NetPhoto`, which keeps them on the phone and
+  retries. Give it a `placeholder` and a `failed` widget so the page doesn't jump.
+- **States:** loading uses `SkeletonBox` or `SkeletonRow` in the shape of the
+  content, empty and error use `AuraEmpty` with one clear action, offline shows a
+  quiet one-line note. Quiet fills use `skeleton`; never give `hairline` a new
+  opacity, because it is already see-through.
 
 **Hard rules for code:**
 

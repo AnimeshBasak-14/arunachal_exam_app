@@ -127,7 +127,7 @@ class AppTheme {
         ),
         disabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AuraSpace.radius),
-          borderSide: BorderSide(color: a.hairline.withValues(alpha: 0.5)),
+          borderSide: BorderSide(color: a.hairline),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AuraSpace.radius),

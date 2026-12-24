@@ -445,7 +445,7 @@ class _NetImage extends StatelessWidget {
           failed: Container(
             height: 64,
             alignment: Alignment.center,
-            color: a.hairline.withValues(alpha: 0.4),
+            color: a.surface,
             child: Text('Image unavailable offline',
                 style: AuraType.sans(12.5, a.inkFaint)),
           ),

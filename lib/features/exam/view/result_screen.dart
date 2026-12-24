@@ -396,7 +396,7 @@ class _MiniBar extends StatelessWidget {
         height: 38,
         alignment: Alignment.bottomCenter,
         decoration: BoxDecoration(
-          color: a.hairline.withValues(alpha: 0.5),
+          color: a.skeleton,
           borderRadius: BorderRadius.circular(AuraSpace.radiusXS),
         ),
         child: FractionallySizedBox(

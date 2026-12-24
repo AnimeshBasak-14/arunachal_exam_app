@@ -400,7 +400,7 @@ class SkeletonBox extends StatelessWidget {
           width: width,
           height: height,
           decoration: BoxDecoration(
-            color: context.aura.hairline.withValues(alpha: 0.6),
+            color: context.aura.skeleton,
             borderRadius: BorderRadius.circular(radius),
           ),
         ),

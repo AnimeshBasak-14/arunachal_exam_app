@@ -22,6 +22,7 @@ class Aura extends ThemeExtension<Aura> {
   final Color surfaceSolid; // elevated / sheets
   final Color hairline;
   final Color cardEdge; // line around a card; only dark mode needs one
+  final Color skeleton; // loading placeholders and other quiet fills
   final Color ink;
   final Color inkMuted;
   final Color inkFaint;
@@ -45,6 +46,7 @@ class Aura extends ThemeExtension<Aura> {
     required this.surfaceSolid,
     required this.hairline,
     required this.cardEdge,
+    required this.skeleton,
     required this.ink,
     required this.inkMuted,
     required this.inkFaint,
@@ -69,6 +71,7 @@ class Aura extends ThemeExtension<Aura> {
     surfaceSolid: Color(0xFFFFFFFF),
     hairline: Color(0x4DA1ACAC),
     cardEdge: Color(0x00A1ACAC),
+    skeleton: Color(0x99A1ACAC),
     ink: Color(0xFF010101),
     inkMuted: Color(0xFF5E6161),
     inkFaint: Color(0xFF687070),
@@ -97,6 +100,7 @@ class Aura extends ThemeExtension<Aura> {
     surfaceSolid: Color(0xFF161616),
     hairline: Color(0x1FFFFFFF),
     cardEdge: Color(0x1FFFFFFF),
+    skeleton: Color(0x1FFFFFFF),
     ink: Color(0xFFF2F2F2),
     inkMuted: Color(0xFFA6A6A6),
     inkFaint: Color(0xFF858585),
@@ -128,6 +132,7 @@ class Aura extends ThemeExtension<Aura> {
       surfaceSolid: l(surfaceSolid, other.surfaceSolid),
       hairline: l(hairline, other.hairline),
       cardEdge: l(cardEdge, other.cardEdge),
+      skeleton: l(skeleton, other.skeleton),
       ink: l(ink, other.ink),
       inkMuted: l(inkMuted, other.inkMuted),
       inkFaint: l(inkFaint, other.inkFaint),
