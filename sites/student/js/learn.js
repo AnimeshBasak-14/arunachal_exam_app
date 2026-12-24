@@ -1,5 +1,6 @@
 import { json, esc, shuffle, daySeed, TOPICS, topicLabel, photoHtml, toast, $, $$ } from './util.js';
 import { store } from './store.js';
+import { riseIn, showChosen } from './motion.js';
 
 // The Learn player: one card at a time. Quiz cards check your answer, flip
 // cards hide the answer, fact cards are read. Wrong answers come back five
@@ -58,15 +59,22 @@ export async function learn(root, q) {
   const title = chapterInfo ? chapterInfo.title : savedOnly ? 'Saved cards' : topic ? topicLabel(topic) : 'All topics';
   const chip = (href, label, on) => `<a class="chip" ${on ? 'aria-pressed="true"' : ''} href="${href}">${label}</a>`;
 
-  function shell(inner) {
-    root.innerHTML = `<div class="player">
-      <div class="row between"><div><span class="eyebrow">Learn</span><h1 style="margin:0;font-size:1.6rem">${esc(title)}</h1>${chapterInfo ? '<p class="muted" style="margin:0">Practising this article only</p>' : ''}</div>
+  // The frame is drawn once. Only the card and the numbers change after that.
+  root.innerHTML = `<div class="player">
+      <div class="row between"><div><span class="eyebrow">Learn</span><h1 class="small">${esc(title)}</h1>${chapterInfo ? '<p class="muted" style="margin:0">Practising this article only</p>' : ''}</div>
         <span class="xp muted" id="xp"></span></div>
-      ${chapterInfo || savedOnly ? `<p style="margin:10px 0 0"><a href="${chapterInfo ? '#/read/' + chapter : '#/progress'}">← Back</a></p>` : `<div class="chips" style="margin:14px 0">${chip('#/learn', 'All', !topic)}${TOPICS.map(([k, l]) => chip('#/learn?topic=' + k, l, topic === k)).join('')}</div>`}
-      <div class="bar" style="margin:16px 0"><i style="width:${feed.length ? Math.round((done / Math.max(feed.length, 1)) * 100) : 0}%"></i></div>
-      ${inner}</div>`;
+      ${chapterInfo || savedOnly ? `<p style="margin:10px 0 0"><a href="${chapterInfo ? '#/read/' + chapter : '#/progress'}">← Back</a></p>` : `<div class="chips" id="topics" style="margin:14px -4px">${chip('#/learn', 'All', !topic)}${TOPICS.map(([k, l]) => chip('#/learn?topic=' + k, l, topic === k)).join('')}</div>`}
+      <div class="bar" style="margin:16px 0"><i id="done" style="width:0"></i></div>
+      <div id="card"></div></div>`;
+  requestAnimationFrame(() => showChosen($('#topics', root)));
+
+  function shell(inner) {
     const s = store.get();
     $('#xp', root).textContent = `${s.daily.xp} / ${s.goal} XP today`;
+    $('#done', root).style.width = `${feed.length ? Math.round((done / feed.length) * 100) : 0}%`;
+    const card = $('#card', root);
+    card.innerHTML = inner;
+    riseIn(card);
   }
 
   function draw() {
@@ -85,7 +93,7 @@ export async function learn(root, q) {
       body = `${head}<div class="prompt">${esc(c.p)}</div>
         <div id="opts">${c.o.map((o, n) => `<button class="option" data-n="${n}"><kbd>${n + 1}</kbd><span>${esc(o)}</span></button>`).join('')}</div>`;
     } else if (c.k === 'flip') {
-      body = `${head}<div style="height:14px"></div><button class="flip" id="flip" aria-live="polite"><span class="big">${esc(c.p)}</span><span class="muted" style="margin-top:14px">Tap to reveal</span></button>`;
+      body = `${head}<div style="height:14px"></div><button class="flip" id="flip" aria-live="polite"><span class="big">${esc(c.p)}</span><span class="muted">Tap to reveal</span></button>`;
     } else {
       body = `${head}<div class="prompt">${esc(c.p)}</div>
         ${c.b ? `<p>${esc(c.b).replaceAll('\n', '<br>')}</p>` : ''}
@@ -94,10 +102,9 @@ export async function learn(root, q) {
     shell(`${body}<div id="after"></div>
       <div class="row between" style="margin-top:18px">
         <button class="btn" id="save" aria-pressed="${isSaved}">${isSaved ? 'Saved' : 'Save'}</button>
-        <button class="btn primary" id="next" ${c.k === 'fact' ? '' : 'disabled'}>${c.k === 'fact' ? 'Next' : 'Skip'}</button>
+        <button class="btn primary" id="next">${c.k === 'fact' ? 'Next' : 'Skip'}</button>
       </div>`);
     if (c.k === 'fact') { $('#after', root).innerHTML = photoHtml(c.img); }
-    $('#next', root).disabled = false;
     $('#save', root).addEventListener('click', (e) => { const on = store.toggleSaved(c.id); e.currentTarget.textContent = on ? 'Saved' : 'Save'; e.currentTarget.setAttribute('aria-pressed', on); toast(on ? 'Saved for later' : 'Removed from saved'); });
     $('#next', root).addEventListener('click', () => { if (c.k === 'fact' && !answered) reward(2); advance(); });
     $$('.option', root).forEach((b) => b.addEventListener('click', () => pick(+b.dataset.n)));
@@ -121,7 +128,8 @@ export async function learn(root, q) {
     reward(ok ? 10 : 0);
     if (!ok) feed.splice(Math.min(i + 5, feed.length), 0, c);
     $('#after', root).innerHTML = `<p class="verdict ${ok ? 'ok' : 'no'}">${ok ? 'Correct · +10 XP' : 'Not quite. The answer is ' + esc(c.o[c.a])}</p>${c.x ? `<p class="explain">${esc(c.x)}</p>` : ''}${photoHtml(c.img)}`;
-    const next = $('#next', root); next.textContent = 'Next'; next.focus();
+    riseIn($('#after', root));
+    const next = $('#next', root); next.textContent = 'Next'; next.focus({ preventScroll: true });
   }
 
   function toggleFlip() {
@@ -130,8 +138,9 @@ export async function learn(root, q) {
     flipped = !flipped;
     b.classList.toggle('back', flipped);
     b.innerHTML = flipped
-      ? `<span class="big">${esc(c.b)}</span><span class="muted" style="margin-top:14px">${esc(c.p)}<br>Tap to see the question again</span>`
-      : `<span class="big">${esc(c.p)}</span><span class="muted" style="margin-top:14px">Tap to reveal</span>`;
+      ? `<span class="big">${esc(c.b)}</span><span class="muted">${esc(c.p)}<br>Tap to see the question again</span>`
+      : `<span class="big">${esc(c.p)}</span><span class="muted">Tap to reveal</span>`;
+    riseIn(b);
     const after = $('#after', root);
     if (flipped && !answered) {
       after.innerHTML = `<div class="row" style="margin-top:16px"><button class="btn" style="flex:1" id="no">Didn't know</button><button class="btn primary" style="flex:1" id="yes">Knew it</button></div>${photoHtml(c.img)}`;

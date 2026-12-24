@@ -1,6 +1,8 @@
-import { esc, $, $$, toast } from './util.js';
+import { esc, $, $$, toast, CHEVRON } from './util.js';
 import { store } from './store.js';
 import { rest } from './config.js';
+import { ask, riseIn, skeleton } from './motion.js';
+import { BOARDS, boardOf, byYear, clock, paperTitle, secondsLeft } from './papers.js';
 
 const MARKS = 2;
 const NEGATIVE = 0.5;
@@ -32,39 +34,43 @@ function shape(r) {
   };
 }
 
+let bank; // the list of papers, asked for once per visit
+const loadBank = () => (bank ??= rest('tests?select=*,questions(count)&order=year.desc,created_at.desc').catch((e) => { bank = null; throw e; }));
+
 export async function exams(root, query = {}) {
   let tests;
   try {
-    tests = await rest('tests?select=*,questions(count)&order=year.desc,created_at.desc');
+    tests = await loadBank();
   } catch (e) {
     root.innerHTML = `<h1>Papers and mocks</h1>${OFFLINE}<p class="muted" style="margin-top:12px">${esc(e.name === 'AbortError' ? 'The request timed out.' : e.message)}</p><p><button class="btn" id="retry">Try again</button></p>`;
-    $('#retry', root).addEventListener('click', () => exams(root, query));
+    $('#retry', root).addEventListener('click', () => { root.innerHTML = skeleton(); exams(root, query); });
     return;
   }
-  const codes = [...new Set(tests.map((t) => t.exam_code).filter(Boolean))].sort();
-  let code = query.exam || '';
+  const code = query.exam || '';
+  let board = '';
   let term = '';
   root.innerHTML = `<h1>Papers and mocks</h1><p class="muted">Timed practice with the same marking as the exam: ${MARKS} marks right, −${NEGATIVE} for a wrong answer.</p>
-    <div class="chips" id="codes" style="margin-bottom:12px"><button class="chip" data-c="" aria-pressed="${!code}">All</button>${codes.map((c) => `<button class="chip" data-c="${esc(c)}" aria-pressed="${code === c}">${esc(c)}</button>`).join('')}</div>
-    <input id="q" type="search" placeholder="Search papers" aria-label="Search papers" style="width:100%;max-width:340px;min-height:44px;padding:0 14px;margin-bottom:14px;border-radius:12px;border:1px solid var(--hairline);background:var(--surface-solid)">
-    <div class="grid" id="list"></div>`;
-  const draw = () => {
-    const shown = tests.filter((t) => (!code || t.exam_code === code) && (!term || `${t.title} ${t.exam_code} ${t.year}`.toLowerCase().includes(term)));
-    $('#list', root).innerHTML = shown.map((t) => {
-      const n = t.questions?.[0]?.count ?? 0;
-      return `<a class="list-item" href="#/exam/${esc(t.id)}"><span><b>${esc(t.title || `${t.exam_code} ${t.year}`)}</b><br><span class="muted" style="font-size:.88rem">${esc(t.exam_code || '')} · ${esc(t.year || '')} · ${esc(t.paper_type || '')}${n ? ` · ${n} questions` : ''}</span></span><span class="pill">Start</span></a>`;
-    }).join('') || '<p class="muted">No papers match.</p>';
+    <input class="field" id="q" type="search" placeholder="Search papers" aria-label="Search papers">
+    <div class="chips" id="boards">${['', ...BOARDS].map((b) => `<button class="chip" data-b="${b}" aria-pressed="${board === b}">${b || 'All'}</button>`).join('')}</div>
+    <div id="list"></div>`;
+  const row = (t) => {
+    const n = t.questions?.[0]?.count ?? 0;
+    const about = [t.exam_code, t.paper_type, n && `${n} question${n === 1 ? '' : 's'}`].filter(Boolean).join(' · ');
+    return `<a class="open-row" href="#/exam/${esc(t.id)}"><span><b>${esc(paperTitle(t))}</b><small>${esc(about)}</small></span>${CHEVRON}</a>`;
   };
-  $('#codes', root).addEventListener('click', (e) => {
-    const b = e.target.closest('[data-c]'); if (!b) return;
-    code = b.dataset.c; $$('#codes .chip', root).forEach((x) => x.setAttribute('aria-pressed', x === b)); draw();
+  const draw = () => {
+    const shown = tests.filter((t) => (!code || t.exam_code === code) && (!board || boardOf(t) === board) && (!term || `${t.title} ${t.exam_code} ${t.year}`.toLowerCase().includes(term)));
+    $('#list', root).innerHTML = byYear(shown).map(([year, list]) => `<h2 class="year"><span>${year}</span><small>${list.length}</small></h2><div class="rows">${list.map(row).join('')}</div>`).join('') || '<p class="muted" style="margin-top:24px">No papers match.</p>';
+  };
+  $('#boards', root).addEventListener('click', (e) => {
+    const b = e.target.closest('[data-b]'); if (!b) return;
+    board = b.dataset.b; $$('#boards .chip', root).forEach((x) => x.setAttribute('aria-pressed', x === b)); draw();
   });
   $('#q', root).addEventListener('input', (e) => { term = e.target.value.trim().toLowerCase(); draw(); });
   draw();
 }
 
 export async function examStart(root, id) {
-  root.innerHTML = '<p class="muted">Loading the paper…</p>';
   let test, qs;
   try {
     const eid = encodeURIComponent(id);
@@ -81,78 +87,132 @@ export async function examStart(root, id) {
   const marksWrong = Number(test.negative_marks ?? NEGATIVE);
   const total = mins * 60;
   const title = test.title || `${test.exam_code} ${test.year}`;
-  let cur = 0;
-  let left = total;
-  let timer;
-  const answers = new Array(qs.length).fill(-1);
   const marked = new Set();
   const keyed = qs.filter((q) => q.right >= 0).length;
+  let answers = [];
+  let cur = 0;
+  let end = 0;
+  let timer = null;
+  let over = false;
 
-  root.innerHTML = `<p><a href="#/exams">← Papers</a></p><div class="card tint" style="max-width:640px"><span class="eyebrow">${esc(test.exam_code || '')} ${esc(test.year || '')}</span><h1 style="font-size:1.8rem">${esc(title)}</h1>
-    <ul class="facts"><li>${qs.length} questions</li><li>${mins} minutes</li><li>${marksRight} marks for a right answer, −${marksWrong} for a wrong one</li><li>Leave a question blank to skip it with no penalty</li></ul>
-    ${keyed < qs.length ? `<p class="notice warn">${keyed ? `${keyed} of ${qs.length} questions have an official answer key. The rest can be attempted but are not scored.` : 'This paper has no official answer keys yet, so it can be attempted but not scored.'}</p>` : ''}
-    <p><button class="btn primary" id="go">Start the paper</button></p></div>`;
-  $('#go', root).addEventListener('click', run);
+  function intro() {
+    root.innerHTML = `<p><a href="#/exams">← Papers</a></p><div class="card tint" style="max-width:640px"><span class="eyebrow">${esc(test.exam_code || '')} ${esc(test.year || '')}</span><h1 class="small">${esc(title)}</h1>
+      <ul class="facts"><li>${qs.length} questions</li><li>${mins} minutes</li><li>${marksRight} marks for a right answer, ${marksWrong ? `−${marksWrong} for a wrong one` : 'nothing taken off for a wrong one'}</li><li>Leave a question blank to skip it with no penalty</li></ul>
+      ${keyed < qs.length ? `<p class="notice warn">${keyed ? `${keyed} of ${qs.length} questions have an official answer key. The rest can be attempted but are not scored.` : 'This paper has no official answer keys yet, so it can be attempted but not scored.'}</p>` : ''}
+      <button class="btn primary" id="go">Start the paper</button></div>`;
+    $('#go', root).addEventListener('click', run);
+  }
 
   function run() {
-    timer = setInterval(() => { left--; const t = $('#timer', root); if (t) t.textContent = fmt(left); if (left <= 0) finish(true); }, 1000);
-    draw();
+    answers = new Array(qs.length).fill(-1);
+    marked.clear();
+    cur = 0;
+    over = false;
+    end = Date.now() + total * 1000;
+    frame();
+    clearInterval(timer);
+    timer = setInterval(tick, 1000);
+    question();
+    scrollTo(0, 0);
   }
-  const fmt = (s) => `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 
-  function draw() {
-    const q = qs[cur];
-    root.innerHTML = `<div class="row between" style="margin-bottom:14px"><b>${esc(title)}</b><span class="timer" id="timer">${fmt(left)}</span></div>
-      <div class="exam-layout"><section aria-live="polite">
-        ${q.direction ? `<div class="notice" style="margin-bottom:12px">${esc(q.direction)}</div>` : ''}
-        ${q.passage ? `<div class="passage">${esc(q.passage)}</div>` : ''}
-        ${q.image ? `<img src="${esc(q.image)}" alt="" style="max-width:100%;border-radius:12px;margin-bottom:12px">` : ''}
-        <span class="eyebrow">Question ${cur + 1} of ${qs.length}${q.subject ? ' · ' + esc(q.subject) : ''}</span>
-        <div class="qtext">${esc(q.text)}</div>
-        <div>${q.opts.map((o, i) => `<button class="option ${answers[cur] === i ? 'wrong' : ''}" data-i="${i}" style="${answers[cur] === i ? 'border-color:var(--accent);background:var(--accent-soft)' : ''}"><kbd>${String.fromCharCode(65 + i)}</kbd><span>${esc(o.text)}</span></button>`).join('')}</div>
-        <div class="row between" style="margin-top:16px">
-          <span class="row"><button class="btn" id="prev" ${cur ? '' : 'disabled'}>Previous</button><button class="btn" id="clear" ${answers[cur] < 0 ? 'disabled' : ''}>Clear</button><button class="btn" id="mark" aria-pressed="${marked.has(cur)}">${marked.has(cur) ? 'Unmark' : 'Mark for review'}</button></span>
-          <button class="btn primary" id="next">${cur === qs.length - 1 ? 'Review and submit' : 'Next'}</button>
-        </div></section>
-        <aside class="card solid"><b>Questions</b><p class="muted" style="font-size:.85rem;margin:2px 0 10px">${answers.filter((a) => a >= 0).length} of ${qs.length} answered</p>
-          <div class="palette">${qs.map((_, i) => `<button class="${answers[i] >= 0 ? 'answered' : ''} ${marked.has(i) ? 'marked' : ''} ${i === cur ? 'current' : ''}" data-go="${i}" aria-label="Question ${i + 1}">${i + 1}</button>`).join('')}</div>
-          <p style="margin-top:14px"><button class="btn" id="submit" style="width:100%">Submit paper</button></p></aside></div>`;
-    $$('.option', root).forEach((b) => b.addEventListener('click', () => { answers[cur] = +b.dataset.i; draw(); }));
-    $$('[data-go]', root).forEach((b) => b.addEventListener('click', () => { cur = +b.dataset.go; draw(); scrollTo(0, 0); }));
-    $('#prev', root).addEventListener('click', () => { cur--; draw(); });
-    $('#clear', root).addEventListener('click', () => { answers[cur] = -1; draw(); });
-    $('#mark', root).addEventListener('click', () => { marked.has(cur) ? marked.delete(cur) : marked.add(cur); draw(); });
-    $('#next', root).addEventListener('click', () => { if (cur < qs.length - 1) { cur++; draw(); scrollTo(0, 0); } else finish(false); });
+  function tick() {
+    const left = secondsLeft(end);
+    const t = $('#timer', root);
+    if (t) { t.textContent = clock(left); t.classList.toggle('low', left <= 300); }
+    if (left <= 0) finish(true);
+  }
+
+  /** The parts that stay put: title, clock and question numbers. */
+  function frame() {
+    root.innerHTML = `<div class="exam-top"><b>${esc(title)}</b><span class="timer" id="timer" role="timer">${clock(total)}</span></div>
+      <div class="exam-layout"><section id="question" tabindex="-1"></section>
+        <aside class="card"><b>Questions</b><p class="muted" id="count"></p>
+          <div class="palette">${qs.map((_, i) => `<button data-go="${i}">${i + 1}</button>`).join('')}</div>
+          <button class="btn wide" id="submit">Submit paper</button></aside></div>`;
+    $('.palette', root).addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) go(+b.dataset.go); });
     $('#submit', root).addEventListener('click', () => finish(false));
   }
 
-  function finish(timeUp) {
+  function go(n) {
+    cur = n;
+    question();
+    scrollTo(0, 0);
+    $('#question', root).focus({ preventScroll: true });
+  }
+
+  /** Draws one question. Choosing an answer afterwards only changes marks(). */
+  function question() {
+    const q = qs[cur];
+    const box = $('#question', root);
+    box.innerHTML = `${q.direction ? `<div class="notice" style="margin-bottom:12px">${esc(q.direction)}</div>` : ''}
+      ${q.passage ? `<div class="passage">${esc(q.passage)}</div>` : ''}
+      ${q.image ? `<img class="q-img" src="${esc(q.image)}" alt="Picture for question ${cur + 1}">` : ''}
+      <span class="eyebrow">Question ${cur + 1} of ${qs.length}${q.subject ? ' · ' + esc(q.subject) : ''}</span>
+      <div class="qtext">${esc(q.text)}</div>
+      <div>${q.opts.map((o, i) => `<button class="option" data-i="${i}"><kbd>${String.fromCharCode(65 + i)}</kbd><span>${esc(o.text)}</span></button>`).join('')}</div>
+      <div class="row between moves">
+        <span class="row"><button class="btn" id="prev" ${cur ? '' : 'disabled'}>Previous</button><button class="btn" id="clear">Clear</button><button class="btn" id="mark"></button></span>
+        <button class="btn primary" id="next">${cur === qs.length - 1 ? 'Review and submit' : 'Next'}</button>
+      </div>`;
+    $$('.option', box).forEach((b) => b.addEventListener('click', () => { answers[cur] = +b.dataset.i; marks(); }));
+    $('#prev', box).addEventListener('click', () => go(cur - 1));
+    $('#clear', box).addEventListener('click', () => { answers[cur] = -1; marks(); });
+    $('#mark', box).addEventListener('click', () => { if (marked.has(cur)) marked.delete(cur); else marked.add(cur); marks(); });
+    $('#next', box).addEventListener('click', () => (cur < qs.length - 1 ? go(cur + 1) : finish(false)));
+    marks();
+    riseIn(box);
+  }
+
+  /** Shows what is chosen, marked and answered, without redrawing anything. */
+  function marks() {
+    $$('#question .option', root).forEach((b, i) => { const on = answers[cur] === i; b.classList.toggle('picked', on); b.setAttribute('aria-pressed', on); });
+    $('#clear', root).disabled = answers[cur] < 0;
+    $('#mark', root).textContent = marked.has(cur) ? 'Unmark' : 'Mark for review';
+    $('#mark', root).setAttribute('aria-pressed', marked.has(cur));
+    $('#count', root).textContent = `${answers.filter((a) => a >= 0).length} of ${qs.length} answered`;
+    $$('[data-go]', root).forEach((b, i) => {
+      const states = [answers[i] >= 0 && 'answered', marked.has(i) && 'marked', i === cur && 'current'].filter(Boolean);
+      b.className = states.join(' ');
+      b.setAttribute('aria-label', [`Question ${i + 1}`, ...states].join(', '));
+    });
+  }
+
+  async function finish(timeUp) {
+    if (over) return;
     const open = answers.filter((a) => a < 0).length;
-    if (!timeUp && open && !confirm(`${open} question${open === 1 ? ' is' : 's are'} unanswered. Submit anyway?`)) return;
-    clearInterval(timer); timer = null;
+    if (!timeUp && open) {
+      const yes = await ask(root, 'Submit the paper?', `${open} question${open === 1 ? ' is' : 's are'} unanswered. Submit anyway?`, 'Submit', 'Keep going');
+      if (!yes || over) return;
+    }
+    over = true;
+    clearInterval(timer);
     let ok = 0, bad = 0;
-    qs.forEach((q, i) => { if (answers[i] < 0 || q.right < 0) return; answers[i] === q.right ? ok++ : bad++; });
+    qs.forEach((q, i) => { if (answers[i] < 0 || q.right < 0) return; if (answers[i] === q.right) ok++; else bad++; });
     const score = ok * marksRight - bad * marksWrong;
-    const max = qs.filter((q) => q.right >= 0).length * marksRight;
     store.addXp(ok * 4);
-    result(ok, bad, score, max, timeUp);
+    result(ok, bad, score, keyed * marksRight, timeUp);
   }
 
   function result(ok, bad, score, max, timeUp) {
     let show = 'all';
-    const body = () => qs.map((q, i) => ({ q, i })).filter(({ q, i }) => show === 'all' || (show === 'wrong' && answers[i] >= 0 && answers[i] !== q.right) || (show === 'skipped' && answers[i] < 0))
-      .map(({ q, i }) => `<article class="card solid" style="margin-bottom:12px"><span class="eyebrow">Question ${i + 1}</span>
+    const body = () => qs.map((q, i) => ({ q, i })).filter(({ q, i }) => show === 'all' || (show === 'wrong' && q.right >= 0 && answers[i] >= 0 && answers[i] !== q.right) || (show === 'skipped' && answers[i] < 0))
+      .map(({ q, i }) => `<article class="card" style="margin-bottom:12px"><span class="eyebrow">Question ${i + 1}</span>
         ${q.passage ? `<div class="passage">${esc(q.passage)}</div>` : ''}<div class="qtext">${esc(q.text)}</div>
-        ${q.opts.map((o, k) => `<div class="option ${k === q.right ? 'right' : k === answers[i] ? 'wrong' : 'dim'}"><kbd>${String.fromCharCode(65 + k)}</kbd><span>${esc(o.text)}</span></div>`).join('')}
+        ${q.opts.map((o, k) => `<div class="option ${k === q.right ? 'right' : k !== answers[i] ? 'dim' : q.right < 0 ? 'picked' : 'wrong'}"><kbd>${String.fromCharCode(65 + k)}</kbd><span>${esc(o.text)}</span></div>`).join('')}
         <p class="verdict ${q.right < 0 || answers[i] < 0 ? '' : answers[i] === q.right ? 'ok' : 'no'}">${q.right < 0 ? (answers[i] < 0 ? 'Skipped · no answer key' : 'Not scored · no answer key') : answers[i] < 0 ? 'Skipped' : answers[i] === q.right ? 'Correct' : 'Wrong'}</p>
         ${q.why ? `<p class="explain">${esc(q.why)}</p>` : ''}</article>`).join('') || '<p class="muted">Nothing to show here.</p>';
     root.innerHTML = `<p><a href="#/exams">← Papers</a></p><h1>${esc(title)}</h1>${timeUp ? '<div class="notice warn" style="margin-bottom:12px">Time is up, so your paper was submitted.</div>' : ''}
-      <div class="grid cols-3"><div class="card tint stat"><span class="eyebrow">Score</span><b>${score.toFixed(1)} / ${max}</b></div><div class="card stat"><span class="eyebrow">Right</span><b>${ok}</b></div><div class="card stat"><span class="eyebrow">Wrong</span><b>${bad}</b></div><div class="card stat"><span class="eyebrow">Skipped</span><b>${answers.filter((a) => a < 0).length}</b></div></div>${keyed < qs.length ? `<p class="muted" style="margin-top:12px">${qs.length - keyed} question${qs.length - keyed === 1 ? ' has' : 's have'} no official answer key and ${qs.length - keyed === 1 ? 'was' : 'were'} not scored.</p>` : ''}
-      <p style="margin-top:20px"><a class="btn primary" href="#/exam/${esc(id)}" onclick="location.reload()">Try again</a></p>
-      <h2 style="margin-top:28px">Review</h2><div class="chips" id="f" style="margin-bottom:14px">${['all', 'wrong', 'skipped'].map((f) => `<button class="chip" data-f="${f}" aria-pressed="${f === 'all'}">${f[0].toUpperCase() + f.slice(1)}</button>`).join('')}</div><div id="rev">${body()}</div>`;
+      <div class="card stats four"><div class="stat"><span class="eyebrow">Score</span><b>${score.toFixed(1)} / ${max}</b></div><div class="stat"><span class="eyebrow">Right</span><b>${ok}</b></div><div class="stat"><span class="eyebrow">Wrong</span><b>${bad}</b></div><div class="stat"><span class="eyebrow">Skipped</span><b>${answers.filter((a) => a < 0).length}</b></div></div>${keyed < qs.length ? `<p class="muted" style="margin-top:12px">${qs.length - keyed} question${qs.length - keyed === 1 ? ' has' : 's have'} no official answer key and ${qs.length - keyed === 1 ? 'was' : 'were'} not scored.</p>` : ''}
+      <p style="margin-top:20px"><button class="btn primary" id="again">Try again</button></p>
+      <h2 class="group">Review</h2><div class="chips" id="f" style="margin-bottom:14px">${['all', 'wrong', 'skipped'].map((f) => `<button class="chip" data-f="${f}" aria-pressed="${f === 'all'}">${f[0].toUpperCase() + f.slice(1)}</button>`).join('')}</div><div id="rev">${body()}</div>`;
+    scrollTo(0, 0);
+    riseIn(root);
+    $('#again', root).addEventListener('click', () => { intro(); scrollTo(0, 0); riseIn(root); });
     $('#f', root).addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (!b) return; show = b.dataset.f; $$('#f .chip', root).forEach((x) => x.setAttribute('aria-pressed', x === b)); $('#rev', root).innerHTML = body(); });
     toast(`Scored ${score.toFixed(1)} of ${max}`);
   }
 
-  return () => { clearInterval(timer); };
+  intro();
+  return () => { over = true; clearInterval(timer); };
 }

@@ -33,6 +33,7 @@ export const TOPICS = [
   ['arunachal', 'Arunachal'], ['polity', 'Polity'], ['history', 'History'], ['geography', 'Geography'],
   ['economy', 'Economy'], ['environment', 'Environment'], ['science', 'Science'], ['grammar', 'Grammar'], ['vocab', 'Vocabulary'],
 ];
+export const CHEVRON = '<svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
 export const topicLabel = (t) => TOPICS.find((x) => x[0] === t)?.[1] ?? t;
 
 export function photoHtml(img) {

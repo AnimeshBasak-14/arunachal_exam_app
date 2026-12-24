@@ -28,8 +28,8 @@ smoke-test** it. You are not designing anything.
 4. **Do not touch the Supabase database, `migrations/`, or Firebase console
    settings.**
 5. **Do not commit APK/AAB files.** Do not push to any remote unless the owner
-   asks. The `web/` folder is a separate website deployed by GitHub Actions on
-   push to `main`; leave it alone.
+   asks. The website in `sites/student/` is deployed by GitHub Actions on push
+   to `main`; leave it alone. (`web/` is the old page, no longer deployed.)
 6. If a step fails, fix only what the failure points to, keep the fix minimal,
    and mention it in the report. If the fix would need a UI or data change,
    stop and ask.
