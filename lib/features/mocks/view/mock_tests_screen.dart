@@ -102,9 +102,8 @@ class _MockTestsScreenState extends ConsumerState<MockTestsScreen> {
               padding: const EdgeInsets.symmetric(horizontal: AuraSpace.gutter),
               sliver: SliverList.separated(
                 itemCount: 3,
-                separatorBuilder: (_, __) => const SizedBox(height: 10),
-                itemBuilder: (_, __) =>
-                    const SkeletonBox(height: 92, radius: AuraSpace.radius),
+                separatorBuilder: (_, __) => const SizedBox(height: 4),
+                itemBuilder: (_, __) => const SkeletonRow(),
               ),
             ),
             error: (_, __) => _empty(),
@@ -118,7 +117,7 @@ class _MockTestsScreenState extends ConsumerState<MockTestsScreen> {
                     const EdgeInsets.symmetric(horizontal: AuraSpace.gutter),
                 sliver: SliverList.separated(
                   itemCount: mocks.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 10),
+                  separatorBuilder: (_, __) => const SizedBox(height: 4),
                   itemBuilder: (_, i) => PaperRow(paper: mocks[i]),
                 ),
               );

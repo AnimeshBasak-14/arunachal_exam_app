@@ -94,7 +94,7 @@ class _LiveMockCardState extends ConsumerState<LiveMockCard> {
 
     return GlassCard(
       elevated: true,
-      borderColor: a.accent.withValues(alpha: 0.28),
+      borderColor: live ? a.accent.withValues(alpha: 0.28) : null,
       padding: const EdgeInsets.fromLTRB(22, 22, 22, 22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

@@ -129,7 +129,8 @@ class ChromeHeader extends StatelessWidget {
   }
 }
 
-/// Frosted panel with an ultra-thin border.
+/// A soft filled panel. Only dark mode, where the fill is close to the
+/// background, draws a thin edge.
 ///
 /// A card with [onTap] dips slightly while a finger is on it.
 class GlassCard extends StatefulWidget {
@@ -166,8 +167,8 @@ class _GlassCardState extends State<GlassCard> {
       decoration: BoxDecoration(
         color: w.elevated ? a.surfaceSolid : a.surface,
         borderRadius: shape,
-        border: Border.all(color: w.borderColor ?? a.hairline, width: 0.8),
-        boxShadow: w.elevated ? a.elevatedShadow : a.shadow,
+        border: Border.all(color: w.borderColor ?? a.cardEdge, width: 0.8),
+        boxShadow: w.elevated ? a.elevatedShadow : null,
       ),
       child: Material(
         type: MaterialType.transparency,
@@ -406,14 +407,60 @@ class SkeletonBox extends StatelessWidget {
       );
 }
 
-/// Rows inside one glass panel, separated by hairlines.
+/// Placeholder for an open list row: a small line, a title and a detail line.
+class SkeletonRow extends StatelessWidget {
+  final bool photo;
+  const SkeletonRow({super.key, this.photo = false});
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        label: 'Loading',
+        excludeSemantics: true,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 14),
+          child: Row(children: [
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SkeletonBox(height: 10, width: 110),
+                  SizedBox(height: 10),
+                  SkeletonBox(height: 16),
+                  SizedBox(height: 10),
+                  SkeletonBox(height: 12, width: 160),
+                ],
+              ),
+            ),
+            if (photo) ...[
+              const SizedBox(width: 14),
+              const SkeletonBox(
+                  height: 84, width: 84, radius: AuraSpace.radiusS),
+            ],
+          ]),
+        ),
+      );
+}
+
+/// Rows placed straight on the page. Text-only lists set [boxed] to sit in
+/// one panel, separated by hairlines.
 class GlassList extends StatelessWidget {
   final List<Widget> children;
   final double indent;
-  const GlassList({super.key, required this.children, this.indent = 56});
+  final bool boxed;
+  const GlassList(
+      {super.key,
+      required this.children,
+      this.indent = 56,
+      this.boxed = false});
 
   @override
   Widget build(BuildContext context) {
+    if (!boxed) {
+      return Material(
+        type: MaterialType.transparency,
+        child: Column(children: children),
+      );
+    }
     final a = context.aura;
     return GlassCard(
       padding: EdgeInsets.zero,
@@ -450,12 +497,19 @@ class GlassListRow extends StatelessWidget {
     final a = context.aura;
     return InkWell(
       onTap: onTap,
+      borderRadius: BorderRadius.circular(AuraSpace.radiusS),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 9),
         child: Row(
           children: [
-            Icon(icon, size: 21, color: a.inkMuted),
-            const SizedBox(width: 17),
+            Container(
+              width: 40,
+              height: 40,
+              decoration:
+                  BoxDecoration(color: a.surface, shape: BoxShape.circle),
+              child: Icon(icon, size: 20, color: a.inkMuted),
+            ),
+            const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,

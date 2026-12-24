@@ -118,9 +118,8 @@ class _PyqLibraryScreenState extends ConsumerState<PyqLibraryScreen> {
                     AuraSpace.gutter, 16, AuraSpace.gutter, 0),
                 sliver: SliverList.separated(
                   itemCount: 5,
-                  separatorBuilder: (_, __) => const SizedBox(height: 12),
-                  itemBuilder: (_, __) =>
-                      const SkeletonBox(height: 96, radius: AuraSpace.radius),
+                  separatorBuilder: (_, __) => const SizedBox(height: 4),
+                  itemBuilder: (_, __) => const SkeletonRow(),
                 ),
               ),
             ],
@@ -186,7 +185,7 @@ class _PyqLibraryScreenState extends ConsumerState<PyqLibraryScreen> {
                         horizontal: AuraSpace.gutter),
                     sliver: SliverList.separated(
                       itemCount: byYear[y]!.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 10),
+                      separatorBuilder: (_, __) => const SizedBox(height: 4),
                       itemBuilder: (_, i) => PaperRow(paper: byYear[y]![i]),
                     ),
                   ),

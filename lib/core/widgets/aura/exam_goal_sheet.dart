@@ -60,6 +60,7 @@ class ExamGoalList extends ConsumerWidget {
           ),
           GlassList(
             indent: 18,
+            boxed: true,
             children: [
               for (final g in examGoals.where((g) => g.department == dept))
                 InkWell(

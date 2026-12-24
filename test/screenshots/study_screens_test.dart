@@ -175,6 +175,30 @@ Map<String, Object> _plan(DateTime exam, {int answered = 4}) => {
       'questions_today_day': dayKey(DateTime.now()),
     };
 
+/// Three finished papers, so Performance and Test history have rows.
+Map<String, Object> _attempts() => {
+      ..._plan(DateTime.now().add(const Duration(days: 72))),
+      'quiz_history': [
+        for (final (i, title, score) in [
+          (3, 'APSSB CGL 2024 Solved Paper', 61.5),
+          (2, 'APPSC Combined Competitive Exam Prelims Paper I', 48.0),
+          (1, 'APSSB Full Mock 1', 70.5),
+        ])
+          jsonEncode({
+            'testTitle': title,
+            'examCode': 'APSSB-CGLE',
+            'mode': i == 2 ? 'study' : 'exam',
+            'score': score,
+            'maxScore': 100,
+            'correct': 32 + i,
+            'wrong': 9,
+            'left': 9,
+            'timeTaken': 3200,
+            'date': '2$i Dec 2026',
+          }),
+      ],
+    };
+
 void main() {
   setUpAll(_loadFonts);
 
@@ -312,6 +336,26 @@ void main() {
   testWidgets('mocks', (t) => shoot(t, 'mocks', const AppShell(initialTab: 2)));
   testWidgets('performance',
       (t) => shoot(t, 'performance', const AppShell(initialTab: 3)));
+  testWidgets(
+      'performance with attempts',
+      (t) => shoot(t, 'performance_data', const AppShell(initialTab: 3),
+          extra: _attempts()));
+  testWidgets(
+      'performance with attempts dark',
+      (t) => shoot(t, 'performance_data_dark', const AppShell(initialTab: 3),
+          extra: _attempts(), dark: true));
+  testWidgets(
+      'history with attempts',
+      (t) => shoot(t, 'history_data', const QuizHistoryScreen(),
+          extra: _attempts()));
+  testWidgets(
+      'library list',
+      (t) => shoot(t, 'library_list', const AppShell(initialTab: 1),
+          extra: _attempts()));
+  testWidgets(
+      'dashboard lists',
+      (t) => shoot(t, 'dashboard_tall', const AppShell(),
+          extra: _attempts(), size: const Size(412, 1900)));
   testWidgets('gk hub dark',
       (t) => shoot(t, 'gk_hub_dark', const StateGkScreen(), dark: true));
   testWidgets('chatbot dark',

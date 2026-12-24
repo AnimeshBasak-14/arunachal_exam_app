@@ -63,6 +63,7 @@ class GrammarHubScreen extends StatelessWidget {
             const SizedBox(height: 12),
             GlassList(
               indent: 18,
+              boxed: true,
               children: [
                 for (final t
                     in GrammarData.topics.where((t) => t.level == level))
@@ -181,7 +182,7 @@ class _VocabScreen extends StatelessWidget {
             const SizedBox(height: 20),
             SectionHeader(title),
             const SizedBox(height: 10),
-            GlassList(indent: 18, children: [
+            GlassList(boxed: true, indent: 18, children: [
               for (final (term, meaning) in items)
                 Padding(
                   padding:

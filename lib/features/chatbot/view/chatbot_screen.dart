@@ -346,7 +346,7 @@ class _ChatbotScreenState extends ConsumerState<ChatbotScreen> {
             'important facts with your books or official sources.',
             style: AuraType.sans(14.5, a.inkMuted, height: 1.5)),
         const SizedBox(height: 24),
-        GlassList(indent: 18, children: [
+        GlassList(children: [
           for (final s in _suggestions)
             GlassListRow(
                 icon: CupertinoIcons.arrow_up_right,

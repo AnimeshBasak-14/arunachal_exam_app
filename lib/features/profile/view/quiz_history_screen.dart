@@ -82,10 +82,7 @@ class _QuizHistoryScreenState extends ConsumerState<QuizHistoryScreen> {
               child:
                   Text('No tests match.', style: AuraType.sans(14, a.inkMuted)),
             ),
-          for (final t in shown) ...[
-            AttemptRow(attempt: t),
-            const SizedBox(height: 10)
-          ],
+          for (final t in shown) AttemptRow(attempt: t),
         ],
       ],
     );

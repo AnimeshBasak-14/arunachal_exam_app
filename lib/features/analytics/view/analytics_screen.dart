@@ -113,22 +113,25 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                 AuraSpace.gutter, 18, AuraSpace.gutter, 0),
             sliver: SliverList.list(
               children: [
-                Row(
-                  children: [
-                    _Tile(value: '${attempts.length}', label: 'Tests taken'),
-                    const SizedBox(width: 10),
-                    _Tile(
-                        value: avgScore == null
-                            ? '—'
-                            : '${(avgScore * 100).round()}%',
-                        label: 'Avg score'),
-                    const SizedBox(width: 10),
-                    _Tile(
-                        value: tried == 0
-                            ? '—'
-                            : '${(correct / tried * 100).round()}%',
-                        label: 'Accuracy'),
-                  ],
+                GlassCard(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _Tile(value: '${attempts.length}', label: 'Tests taken'),
+                      const SizedBox(width: 10),
+                      _Tile(
+                          value: avgScore == null
+                              ? '—'
+                              : '${(avgScore * 100).round()}%',
+                          label: 'Avg score'),
+                      const SizedBox(width: 10),
+                      _Tile(
+                          value: tried == 0
+                              ? '—'
+                              : '${(correct / tried * 100).round()}%',
+                          label: 'Accuracy'),
+                    ],
+                  ),
                 ),
                 if (trend.length >= 2) ...[
                   const SizedBox(height: 30),
@@ -216,10 +219,7 @@ class _AnalyticsScreenState extends ConsumerState<AnalyticsScreen> {
                     actionLabel: attempts.length > 5 ? 'See all' : null,
                     onAction: () => context.push('/quiz-history')),
                 const SizedBox(height: 6),
-                for (final t in attempts.take(5)) ...[
-                  AttemptRow(attempt: t),
-                  const SizedBox(height: 10),
-                ],
+                for (final t in attempts.take(5)) AttemptRow(attempt: t),
               ],
             ),
           ),
@@ -240,23 +240,20 @@ class _Tile extends StatelessWidget {
   Widget build(BuildContext context) {
     final a = context.aura;
     return Expanded(
-      child: GlassCard(
-        padding: const EdgeInsets.fromLTRB(16, 16, 10, 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(value,
-                  style: AuraType.digits(26, a.ink, weight: FontWeight.w300)),
-            ),
-            const SizedBox(height: 4),
-            Text(label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AuraType.sans(12, a.inkFaint)),
-          ],
-        ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(value,
+                style: AuraType.digits(26, a.ink, weight: FontWeight.w300)),
+          ),
+          const SizedBox(height: 4),
+          Text(label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AuraType.sans(12, a.inkFaint)),
+        ],
       ),
     );
   }
@@ -332,36 +329,41 @@ class AttemptRow extends StatelessWidget {
     final t = attempt;
     String fmt(double v) =>
         v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
-    return GlassCard(
+    return InkWell(
       onTap: () => context.push('/mock-test-result', extra: t.raw),
-      padding: const EdgeInsets.fromLTRB(18, 14, 16, 14),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      borderRadius: BorderRadius.circular(AuraSpace.radiusS),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(t.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style:
+                          AuraType.sans(14.5, a.ink, weight: FontWeight.w600)),
+                  const SizedBox(height: 3),
+                  MetaLine([t.date, t.mode == 'study' ? 'Study' : null]),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text(t.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AuraType.sans(14.5, a.ink, weight: FontWeight.w600)),
+                Text(
+                    t.maxScore > 0 ? '${fmt(t.score)}/${fmt(t.maxScore)}' : '—',
+                    style: AuraType.digits(14.5, a.ink)),
                 const SizedBox(height: 3),
-                MetaLine([t.date, t.mode == 'study' ? 'Study' : null]),
+                Text('${(t.accuracy * 100).round()}% acc.',
+                    style: AuraType.sans(11.5, a.inkFaint)),
               ],
             ),
-          ),
-          const SizedBox(width: 12),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(t.maxScore > 0 ? '${fmt(t.score)}/${fmt(t.maxScore)}' : '—',
-                  style: AuraType.digits(14.5, a.ink)),
-              const SizedBox(height: 3),
-              Text('${(t.accuracy * 100).round()}% acc.',
-                  style: AuraType.sans(11.5, a.inkFaint)),
-            ],
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

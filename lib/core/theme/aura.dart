@@ -21,6 +21,7 @@ class Aura extends ThemeExtension<Aura> {
   final Color surface; // frosted glass panel
   final Color surfaceSolid; // elevated / sheets
   final Color hairline;
+  final Color cardEdge; // line around a card; only dark mode needs one
   final Color ink;
   final Color inkMuted;
   final Color inkFaint;
@@ -35,7 +36,6 @@ class Aura extends ThemeExtension<Aura> {
   final Color onChrome;
   final Color tint; // soft highlight card
   final Color onTint;
-  final List<BoxShadow> shadow;
   final List<BoxShadow> elevatedShadow;
 
   const Aura({
@@ -44,6 +44,7 @@ class Aura extends ThemeExtension<Aura> {
     required this.surface,
     required this.surfaceSolid,
     required this.hairline,
+    required this.cardEdge,
     required this.ink,
     required this.inkMuted,
     required this.inkFaint,
@@ -58,7 +59,6 @@ class Aura extends ThemeExtension<Aura> {
     required this.onChrome,
     required this.tint,
     required this.onTint,
-    required this.shadow,
     required this.elevatedShadow,
   });
 
@@ -68,6 +68,7 @@ class Aura extends ThemeExtension<Aura> {
     surface: Color(0xFFF0F4F8),
     surfaceSolid: Color(0xFFFFFFFF),
     hairline: Color(0x4DA1ACAC),
+    cardEdge: Color(0x00A1ACAC),
     ink: Color(0xFF010101),
     inkMuted: Color(0xFF5E6161),
     inkFaint: Color(0xFF687070),
@@ -82,9 +83,6 @@ class Aura extends ThemeExtension<Aura> {
     onChrome: Color(0xFFF0F4F8),
     tint: Color(0xFFD2DDD4),
     onTint: Color(0xFF010101),
-    shadow: [
-      BoxShadow(color: Color(0x0A233E42), blurRadius: 20, offset: Offset(0, 6)),
-    ],
     elevatedShadow: [
       BoxShadow(
           color: Color(0x14233E42), blurRadius: 32, offset: Offset(0, 12)),
@@ -98,6 +96,7 @@ class Aura extends ThemeExtension<Aura> {
     surface: Color(0xFF111111),
     surfaceSolid: Color(0xFF161616),
     hairline: Color(0x1FFFFFFF),
+    cardEdge: Color(0x1FFFFFFF),
     ink: Color(0xFFF2F2F2),
     inkMuted: Color(0xFFA6A6A6),
     inkFaint: Color(0xFF858585),
@@ -112,7 +111,6 @@ class Aura extends ThemeExtension<Aura> {
     onChrome: Color(0xFFF2F2F2),
     tint: Color(0xFF1A1A1A),
     onTint: Color(0xFFF2F2F2),
-    shadow: [],
     elevatedShadow: [],
   );
 
@@ -129,6 +127,7 @@ class Aura extends ThemeExtension<Aura> {
       surface: l(surface, other.surface),
       surfaceSolid: l(surfaceSolid, other.surfaceSolid),
       hairline: l(hairline, other.hairline),
+      cardEdge: l(cardEdge, other.cardEdge),
       ink: l(ink, other.ink),
       inkMuted: l(inkMuted, other.inkMuted),
       inkFaint: l(inkFaint, other.inkFaint),
@@ -143,7 +142,6 @@ class Aura extends ThemeExtension<Aura> {
       onChrome: l(onChrome, other.onChrome),
       tint: l(tint, other.tint),
       onTint: l(onTint, other.onTint),
-      shadow: t < 0.5 ? shadow : other.shadow,
       elevatedShadow: t < 0.5 ? elevatedShadow : other.elevatedShadow,
     );
   }

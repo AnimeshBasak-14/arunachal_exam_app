@@ -55,46 +55,49 @@ class PaperRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final a = context.aura;
     final isMock = paper.kind == PaperKind.mock;
-    return GlassCard(
+    return InkWell(
       onTap: () => showPaperSheet(context, paper),
-      padding: const EdgeInsets.fromLTRB(18, 16, 12, 16),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Eyebrow('${paper.department.label} · ${paper.shortCode}'),
-                const SizedBox(height: 6),
-                Text(
-                  paper.title,
-                  style: AuraType.sans(15.5, a.ink,
-                      weight: FontWeight.w600, height: 1.35),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 6),
-                MetaLine([
-                  if (!isMock) paper.year?.toString(),
-                  paper.shiftLabel,
-                  _qs(paper),
-                  if (paper.durationMinutes != null)
-                    '${paper.durationMinutes} min',
-                  if (isMock) paper.difficulty,
-                ]),
-                if (paper.isIncomplete) ...[
-                  const SizedBox(height: 8),
-                  Tag(
-                    'Incomplete · ${paper.questionCount} of ${paper.officialQuestionCount}',
-                    color: a.review,
+      borderRadius: BorderRadius.circular(AuraSpace.radiusS),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 14),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Eyebrow('${paper.department.label} · ${paper.shortCode}'),
+                  const SizedBox(height: 6),
+                  Text(
+                    paper.title,
+                    style: AuraType.sans(15.5, a.ink,
+                        weight: FontWeight.w600, height: 1.35),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
+                  const SizedBox(height: 6),
+                  MetaLine([
+                    if (!isMock) paper.year?.toString(),
+                    paper.shiftLabel,
+                    _qs(paper),
+                    if (paper.durationMinutes != null)
+                      '${paper.durationMinutes} min',
+                    if (isMock) paper.difficulty,
+                  ]),
+                  if (paper.isIncomplete) ...[
+                    const SizedBox(height: 8),
+                    Tag(
+                      'Incomplete · ${paper.questionCount} of ${paper.officialQuestionCount}',
+                      color: a.review,
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
-          const SizedBox(width: 8),
-          Icon(CupertinoIcons.chevron_right, size: 16, color: a.inkFaint),
-        ],
+            const SizedBox(width: 8),
+            Icon(CupertinoIcons.chevron_right, size: 16, color: a.inkFaint),
+          ],
+        ),
       ),
     );
   }

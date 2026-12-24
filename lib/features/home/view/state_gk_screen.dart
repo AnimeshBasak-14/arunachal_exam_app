@@ -130,6 +130,7 @@ class _ChapterList extends StatelessWidget {
   Widget build(BuildContext context) {
     return GlassList(
       indent: 18,
+      boxed: true,
       children: [
         for (final c in chapters)
           InkWell(

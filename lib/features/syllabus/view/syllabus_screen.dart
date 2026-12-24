@@ -520,7 +520,7 @@ class _ExamList extends ConsumerWidget {
             padding: const EdgeInsets.only(top: 6, bottom: 8),
             child: Eyebrow(board),
           ),
-          GlassList(indent: 18, children: [
+          GlassList(boxed: true, indent: 18, children: [
             for (final e in exams.where((e) => e.board == board))
               InkWell(
                 onTap: () => onPick(e.name),

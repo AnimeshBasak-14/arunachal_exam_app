@@ -53,7 +53,7 @@ class BookmarksScreen extends ConsumerWidget {
               for (int i = 0; i < 4; i++)
                 const Padding(
                     padding: EdgeInsets.only(bottom: 12),
-                    child: SkeletonBox(height: 96)),
+                    child: SkeletonBox(height: 96, radius: AuraSpace.radius)),
             ],
             error: (_, __) => [
               AuraEmpty(

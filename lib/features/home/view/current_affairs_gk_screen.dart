@@ -121,8 +121,8 @@ class _CurrentAffairsGkScreenState
                       padding: const EdgeInsets.all(AuraSpace.gutter),
                       sliver: SliverList.separated(
                         itemCount: 6,
-                        separatorBuilder: (_, __) => const SizedBox(height: 14),
-                        itemBuilder: (_, __) => const SkeletonBox(height: 92),
+                        separatorBuilder: (_, __) => const SizedBox(height: 4),
+                        itemBuilder: (_, __) => const SkeletonRow(photo: true),
                       ),
                     ),
                   ],
@@ -173,7 +173,7 @@ class _CurrentAffairsGkScreenState
             40 + MediaQuery.paddingOf(context).bottom),
         sliver: SliverList.separated(
           itemCount: items.length,
-          separatorBuilder: (_, __) => Divider(color: a.hairline, height: 1),
+          separatorBuilder: (_, __) => const SizedBox(height: 4),
           itemBuilder: (_, i) => _StoryRow(item: items[i]),
         ),
       ),
@@ -214,8 +214,9 @@ class _StoryRow extends StatelessWidget {
     final isVideo = item.kind == NewsKind.video;
     return InkWell(
       onTap: () => _showStory(context, item),
+      borderRadius: BorderRadius.circular(AuraSpace.radiusS),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 14),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

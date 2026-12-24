@@ -48,7 +48,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         if (inbox.isNotEmpty) ...[
           const SectionHeader('From Dawnlit'),
           const SizedBox(height: 10),
-          GlassList(indent: 18, children: [
+          GlassList(boxed: true, indent: 18, children: [
             for (final m in inbox)
               Dismissible(
                 key: ValueKey(m.id),
@@ -89,7 +89,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           for (int i = 0; i < 3; i++)
             const Padding(
                 padding: EdgeInsets.only(bottom: 10),
-                child: SkeletonBox(height: 72))
+                child: SkeletonBox(height: 72, radius: AuraSpace.radius))
         else if (updates.isEmpty)
           AuraEmpty(
             icon: CupertinoIcons.bell,
@@ -100,7 +100,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
             onAction: () => ref.invalidate(currentAffairsProvider),
           )
         else
-          GlassList(indent: 18, children: [
+          GlassList(boxed: true, indent: 18, children: [
             for (final i in updates)
               _Row(
                 title: i.title,
