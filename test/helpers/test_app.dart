@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -58,6 +59,21 @@ List<Override> testOverrides(SharedPreferences prefs) => [
       sharedPreferencesProvider.overrideWithValue(prefs),
       firebaseServiceProvider.overrideWithValue(MockFirebaseService()),
     ];
+
+/// Collects the vibrations the app asks for, e.g. 'lightImpact'.
+List<String> recordHaptics(WidgetTester tester) {
+  final felt = <String>[];
+  final messenger = tester.binding.defaultBinaryMessenger;
+  messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+    if (call.method == 'HapticFeedback.vibrate') {
+      felt.add('${call.arguments}'.split('.').last);
+    }
+    return null;
+  });
+  addTearDown(
+      () => messenger.setMockMethodCallHandler(SystemChannels.platform, null));
+  return felt;
+}
 
 /// Wraps [child] with 130% text, the owner's phone setting.
 Widget scaled(Widget child, {double scale = 1.3}) => Builder(

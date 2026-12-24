@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:arunachal_exam_app/core/services/question_repository.dart';
 import 'package:arunachal_exam_app/core/services/service_providers.dart';
 import 'package:arunachal_exam_app/core/theme/app_theme.dart';
+import 'package:arunachal_exam_app/core/widgets/aura/aura_widgets.dart';
 import 'package:arunachal_exam_app/features/exam/data/attempt.dart';
 import 'package:arunachal_exam_app/features/exam/view/exam_screen.dart';
 import 'package:arunachal_exam_app/features/exam/view/result_screen.dart';
@@ -67,6 +68,54 @@ Future<void> pumpExam(WidgetTester tester,
 }
 
 void main() {
+  testWidgets('a loading paper shows its shape, not a spinner', (tester) async {
+    phoneViewport(tester);
+    final prefs = await testPrefs();
+    await tester.pumpWidget(ProviderScope(
+      overrides: testOverrides(prefs),
+      child: MaterialApp(
+        theme: AppTheme.lightTheme,
+        builder: (_, child) => scaled(child!),
+        home: const ExamScreen(
+            examCode: 'APSSB-CGLE', testType: 'full', title: 'Test paper'),
+      ),
+    ));
+
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(SkeletonBox), findsNWidgets(6));
+    expect(find.text('Preparing your paper…'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await settle(tester, 4);
+  });
+
+  testWidgets('bookmarking, clearing and submitting can be felt',
+      (tester) async {
+    phoneViewport(tester);
+    await pumpExam(tester);
+    final felt = recordHaptics(tester);
+
+    await tester.tap(find.byTooltip('Bookmark question'));
+    await tester.pump();
+    expect(felt, ['selectionClick']);
+
+    await tester.tap(find.text('Itanagar'));
+    await tester.pump();
+    felt.clear();
+    await tester.tap(find.byTooltip('Clear answer'));
+    await tester.pump();
+    expect(felt, ['selectionClick']);
+
+    felt.clear();
+    await tester.tap(find.byIcon(CupertinoIcons.square_grid_2x2));
+    await settle(tester, 5);
+    await tester.tap(find.text('Submit test'));
+    await settle(tester, 5);
+    expect(felt, isEmpty);
+    await tester.tap(find.widgetWithText(FilledButton, 'Submit'));
+    await settle(tester, 8);
+    expect(felt, ['lightImpact']);
+  });
+
   testWidgets('with reduced motion, Next jumps straight to the next question',
       (tester) async {
     phoneViewport(tester);

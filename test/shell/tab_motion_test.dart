@@ -2,7 +2,6 @@ import 'package:arunachal_exam_app/core/theme/app_theme.dart';
 import 'package:arunachal_exam_app/features/shell/view/app_shell.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -116,20 +115,13 @@ void main() {
   testWidgets('changing tab gives one light tick; the current tab gives none',
       (tester) async {
     await pumpShell(tester);
-    final ticks = <Object?>[];
-    tester.binding.defaultBinaryMessenger
-        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
-      if (call.method == 'HapticFeedback.vibrate') ticks.add(call.arguments);
-      return null;
-    });
-    addTearDown(() => tester.binding.defaultBinaryMessenger
-        .setMockMethodCallHandler(SystemChannels.platform, null));
+    final ticks = recordHaptics(tester);
 
     await tester.tap(tab('Dashboard'));
     await settle(tester, 3);
     expect(ticks, isEmpty);
     await tester.tap(tab('Mock Tests'));
     await settle(tester, 3);
-    expect(ticks, ['HapticFeedbackType.selectionClick']);
+    expect(ticks, ['selectionClick']);
   });
 }

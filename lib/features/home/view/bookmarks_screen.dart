@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import '../../../core/config/supabase_config.dart';
@@ -111,9 +112,12 @@ class _QuestionCardState extends ConsumerState<_QuestionCard> {
               visualDensity: VisualDensity.compact,
               icon:
                   Icon(CupertinoIcons.bookmark_fill, size: 19, color: a.accent),
-              onPressed: () => ref
-                  .read(bookmarkedQuestionsProvider.notifier)
-                  .toggleBookmark(q.id),
+              onPressed: () {
+                HapticFeedback.selectionClick();
+                ref
+                    .read(bookmarkedQuestionsProvider.notifier)
+                    .toggleBookmark(q.id);
+              },
             ),
           ]),
           const SizedBox(height: 6),

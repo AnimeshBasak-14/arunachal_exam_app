@@ -226,9 +226,8 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(
         path: '/',
-        builder: (context, state) => const Scaffold(
-          body: Center(child: CircularProgressIndicator(strokeWidth: 1.6)),
-        ),
+        // Shown for a moment while the redirect decides where to go.
+        builder: (context, state) => const Scaffold(),
       ),
       GoRoute(
         path: '/onboarding',

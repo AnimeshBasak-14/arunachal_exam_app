@@ -398,7 +398,10 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
         ],
       ),
     );
-    if (ok == true) _submit();
+    if (ok == true) {
+      HapticFeedback.lightImpact();
+      _submit();
+    }
   }
 
   Future<bool> _confirmLeave() async {
@@ -651,19 +654,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
 
   Widget _body(Aura a) {
     if (_loading) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(
-                width: 26,
-                height: 26,
-                child: CircularProgressIndicator(strokeWidth: 1.6)),
-            const SizedBox(height: 18),
-            Text('Preparing your paper…', style: AuraType.sans(14, a.inkMuted)),
-          ],
-        ),
-      );
+      return const _LoadingPaper();
     }
     if (_qs.isEmpty) {
       return Center(
@@ -699,9 +690,10 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
           bookmarked: bookmarks.contains(q.id),
           passageRange: _passageRange(i),
           onSelect: (letter) => _select(q, letter),
-          onBookmark: () => ref
-              .read(bookmarkedQuestionsProvider.notifier)
-              .toggleBookmark(q.id),
+          onBookmark: () {
+            HapticFeedback.selectionClick();
+            ref.read(bookmarkedQuestionsProvider.notifier).toggleBookmark(q.id);
+          },
           onExplain: () => showAiExplainSheet(
             context,
             highlightedText: '${q.questionText}\n\n${q.options.join('\n')}',
@@ -733,6 +725,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
         }
 
         void clear() {
+          HapticFeedback.selectionClick();
           setState(() => _answers.remove(q.id));
           _answers.isEmpty ? unawaited(_drafts.clear()) : _saveDraft();
         }
@@ -1110,6 +1103,48 @@ class _SummaryLine extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(child: Text(label, style: AuraType.sans(14.5, a.ink))),
           Text('$value', style: AuraType.digits(15, a.ink)),
+        ],
+      ),
+    );
+  }
+}
+
+/// The shape of a question, laid out like [QuestionView], so the page doesn't
+/// jump when the paper arrives.
+class _LoadingPaper extends StatelessWidget {
+  const _LoadingPaper();
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(24, 20, 24, 32),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            constraints: const BoxConstraints(minHeight: 48),
+            alignment: Alignment.centerLeft,
+            child: Text('Preparing your paper…',
+                style: AuraType.sans(13, context.aura.inkMuted,
+                    weight: FontWeight.w600)),
+          ),
+          const SizedBox(height: 22),
+          ExcludeSemantics(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SkeletonBox(height: 18),
+                const SizedBox(height: 12),
+                const SkeletonBox(height: 18, width: 210),
+                const SizedBox(height: 32),
+                for (int i = 0; i < 4; i++) ...[
+                  const SkeletonBox(height: 58, radius: AuraSpace.radius),
+                  const SizedBox(height: 12),
+                ],
+              ],
+            ),
+          ),
         ],
       ),
     );

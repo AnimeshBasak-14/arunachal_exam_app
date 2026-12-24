@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/aura.dart';
 import '../../../core/widgets/aura/aura_widgets.dart';
@@ -126,6 +127,7 @@ class _PaperSheet extends StatelessWidget {
         v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toString();
 
     void go(bool study) {
+      HapticFeedback.lightImpact();
       Navigator.of(context).pop();
       context.push(paper.examRoute(study: study));
     }
