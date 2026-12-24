@@ -10,8 +10,12 @@ class AuraBackground extends StatelessWidget {
   const AuraBackground({super.key, required this.child});
 
   @override
-  Widget build(BuildContext context) =>
-      ColoredBox(color: context.aura.bg, child: child);
+  Widget build(BuildContext context) => ColoredBox(
+        color: context.aura.bg,
+        // Taps paint their ink here. Without it the ink lands on the Scaffold,
+        // hidden behind this colour.
+        child: Material(type: MaterialType.transparency, child: child),
+      );
 }
 
 /// Solid strip behind the status bar so scrolled content never shows
