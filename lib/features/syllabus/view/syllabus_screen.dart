@@ -10,6 +10,7 @@ import '../../../data/official_syllabus_data.dart';
 import '../../streak/data/time_tracker.dart';
 import '../../streak/view/coin_widgets.dart';
 import '../data/syllabus.dart';
+import '../../../core/theme/motion.dart';
 
 /// Your exam's syllabus as a checklist: tick topics as you cover them and
 /// watch each paper fill up. Other exams are one search away.
@@ -205,8 +206,8 @@ class _Ring extends StatelessWidget {
       height: size,
       child: TweenAnimationBuilder<double>(
         tween: Tween(end: v),
-        duration: const Duration(milliseconds: 450),
-        curve: Curves.easeOutCubic,
+        duration: AuraMotion.slow,
+        curve: AuraMotion.curve,
         builder: (_, t, __) => Stack(alignment: Alignment.center, children: [
           SizedBox.expand(
             child: CircularProgressIndicator(
@@ -272,7 +273,7 @@ class _PaperCardState extends ConsumerState<_PaperCard> {
                 const SizedBox(width: 4),
                 AnimatedRotation(
                   turns: _open ? 0.5 : 0,
-                  duration: const Duration(milliseconds: 220),
+                  duration: AuraMotion.normal,
                   child: Icon(CupertinoIcons.chevron_down,
                       size: 16, color: a.inkFaint),
                 ),
@@ -287,8 +288,8 @@ class _PaperCardState extends ConsumerState<_PaperCard> {
                 borderRadius: BorderRadius.circular(99),
                 child: TweenAnimationBuilder<double>(
                   tween: Tween(end: keys.isEmpty ? 0 : n / keys.length),
-                  duration: const Duration(milliseconds: 350),
-                  curve: Curves.easeOutCubic,
+                  duration: AuraMotion.slow,
+                  curve: AuraMotion.curve,
                   builder: (_, v, __) => LinearProgressIndicator(
                     value: v,
                     minHeight: 5,
@@ -301,8 +302,8 @@ class _PaperCardState extends ConsumerState<_PaperCard> {
           ),
         ),
         AnimatedSize(
-          duration: const Duration(milliseconds: 260),
-          curve: Curves.easeOutCubic,
+          duration: AuraMotion.normal,
+          curve: AuraMotion.curve,
           alignment: Alignment.topCenter,
           child: !_open
               ? const SizedBox(width: double.infinity)
@@ -418,8 +419,8 @@ class _TopicRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              curve: Curves.easeOut,
+              duration: AuraMotion.quick,
+              curve: AuraMotion.curve,
               width: 22,
               height: 22,
               margin: const EdgeInsets.only(top: 1),
@@ -431,7 +432,7 @@ class _TopicRow extends StatelessWidget {
               ),
               child: AnimatedScale(
                 scale: done ? 1 : 0,
-                duration: const Duration(milliseconds: 200),
+                duration: AuraMotion.quick,
                 curve: Curves.easeOutBack,
                 child: Icon(Icons.check_rounded, size: 15, color: a.bg),
               ),
@@ -439,7 +440,7 @@ class _TopicRow extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: AnimatedDefaultTextStyle(
-                duration: const Duration(milliseconds: 200),
+                duration: AuraMotion.quick,
                 style: AuraType.sans(14.5, done ? a.inkMuted : a.ink,
                     height: 1.45),
                 child: Text(text),

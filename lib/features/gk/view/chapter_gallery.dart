@@ -5,6 +5,7 @@ import '../../../core/theme/aura.dart';
 import '../../../core/utils/links.dart';
 import '../../../core/widgets/net_photo.dart';
 import '../../../data/chapter_photos.dart';
+import '../../../core/theme/motion.dart';
 
 /// Originals narrower than this are shown small rather than stretched.
 const _smallOriginal = 700;
@@ -109,8 +110,8 @@ void openPhotoViewer(
   Navigator.of(context).push(PageRouteBuilder<void>(
     opaque: false,
     barrierColor: Colors.black,
-    transitionDuration: const Duration(milliseconds: 220),
-    reverseTransitionDuration: const Duration(milliseconds: 180),
+    transitionDuration: AuraMotion.normal,
+    reverseTransitionDuration: AuraMotion.quick,
     pageBuilder: (_, __, ___) =>
         PhotoViewer(photos: photos, start: math.max(0, start)),
     transitionsBuilder: (_, anim, __, child) =>

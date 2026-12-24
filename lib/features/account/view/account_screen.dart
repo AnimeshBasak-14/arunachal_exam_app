@@ -16,6 +16,7 @@ import '../../auth/viewmodel/auth_viewmodel.dart';
 import '../../plan/data/study_plan_provider.dart';
 import '../../plan/view/study_plan_sheet.dart';
 import '../../streak/view/coin_widgets.dart';
+import '../../../core/theme/motion.dart';
 
 class AccountScreen extends ConsumerWidget {
   const AccountScreen({super.key});
@@ -309,7 +310,7 @@ class _ModeOption extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         onTap: onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 220),
+          duration: AuraMotion.normal,
           padding: const EdgeInsets.symmetric(vertical: 12),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),

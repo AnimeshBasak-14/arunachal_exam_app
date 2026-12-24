@@ -11,6 +11,7 @@ import '../../learn/data/learn_deck.dart';
 import '../data/attempt.dart';
 import '../data/result_comparison.dart';
 import 'question_view.dart';
+import '../../../core/theme/motion.dart';
 
 class ResultScreen extends ConsumerStatefulWidget {
   final Attempt attempt;
@@ -272,11 +273,7 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
                               minimumSize: const Size.fromHeight(52)),
                           onPressed: () {
                             setState(() => _filter = 1);
-                            _scrollController.animateTo(
-                              380,
-                              duration: const Duration(milliseconds: 300),
-                              curve: Curves.easeOut,
-                            );
+                            glideTo(context, _scrollController, 380);
                           },
                           child: const Text('Review mistakes'),
                         ),
@@ -563,7 +560,7 @@ class _ReviewTileState extends State<_ReviewTile> {
               const Spacer(),
               AnimatedRotation(
                 turns: _open ? 0.5 : 0,
-                duration: const Duration(milliseconds: 220),
+                duration: AuraMotion.normal,
                 child: Icon(CupertinoIcons.chevron_down,
                     size: 15, color: a.inkFaint),
               ),
@@ -580,8 +577,8 @@ class _ReviewTileState extends State<_ReviewTile> {
             answerLine('Your answer', sel, q.hasAnswerKey ? a.danger : a.ink),
           if (q.hasAnswerKey) answerLine('Correct', q.correctAnswer, a.accent),
           AnimatedSize(
-            duration: const Duration(milliseconds: 240),
-            curve: Curves.easeOutCubic,
+            duration: AuraMotion.normal,
+            curve: AuraMotion.curve,
             alignment: Alignment.topCenter,
             child: _open && q.solution.trim().isNotEmpty
                 ? Padding(

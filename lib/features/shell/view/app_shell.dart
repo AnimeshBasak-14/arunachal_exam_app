@@ -11,6 +11,7 @@ import '../../auth/viewmodel/auth_viewmodel.dart';
 import '../../dashboard/view/dashboard_screen.dart';
 import '../../library/view/pyq_library_screen.dart';
 import '../../mocks/view/mock_tests_screen.dart';
+import '../../../core/theme/motion.dart';
 
 /// 0 Dashboard · 1 PYQ Library · 2 Mock Tests · 3 Performance
 final currentTabProvider = StateProvider<int>((ref) => 0);
@@ -154,8 +155,8 @@ class _TabItem extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 240),
-          curve: Curves.easeOutCubic,
+          duration: AuraMotion.normal,
+          curve: AuraMotion.curve,
           alignment: Alignment.center,
           decoration: BoxDecoration(
             color: selected

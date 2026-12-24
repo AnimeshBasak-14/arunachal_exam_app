@@ -9,6 +9,7 @@ import '../../../core/services/service_providers.dart';
 import '../../../core/theme/aura.dart';
 import '../../../core/widgets/aura/aura_widgets.dart';
 import '../../learn/view/study_widgets.dart';
+import '../../../core/theme/motion.dart';
 
 final _bookmarkedQuestionsProvider = FutureProvider.autoDispose
     .family<List<Question>, String>((ref, joinedIds) async {
@@ -121,8 +122,8 @@ class _QuestionCardState extends ConsumerState<_QuestionCard> {
               overflow: _open ? null : TextOverflow.ellipsis,
               style: AuraType.sans(15, a.ink, height: 1.5)),
           AnimatedSize(
-            duration: const Duration(milliseconds: 240),
-            curve: Curves.easeOutCubic,
+            duration: AuraMotion.normal,
+            curve: AuraMotion.curve,
             child: !_open
                 ? const SizedBox(width: double.infinity)
                 : Column(

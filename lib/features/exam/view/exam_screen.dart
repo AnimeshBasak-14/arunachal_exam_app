@@ -25,6 +25,7 @@ import 'question_view.dart';
 import '../../streak/data/time_tracker.dart';
 import '../../streak/data/coins.dart';
 import '../../streak/data/questions_today.dart';
+import '../../../core/theme/motion.dart';
 
 /// Full-screen exam engine: one question per page, persistent timer, and a
 /// question palette drawer. Study mode drops the timer and reveals the key
@@ -344,9 +345,7 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
 
   void _goTo(int i) {
     if (i < 0 || i >= _qs.length) return;
-    _page.animateToPage(i,
-        duration: const Duration(milliseconds: 320),
-        curve: Curves.easeOutCubic);
+    glideToPage(context, _page, i);
   }
 
   void _select(Question q, String letter) {
@@ -633,8 +632,8 @@ class _ExamScreenState extends ConsumerState<ExamScreen> {
               ),
               TweenAnimationBuilder<double>(
                 tween: Tween(end: _qs.isEmpty ? 0 : (_index + 1) / _qs.length),
-                duration: const Duration(milliseconds: 320),
-                curve: Curves.easeOutCubic,
+                duration: AuraMotion.slow,
+                curve: AuraMotion.curve,
                 builder: (_, v, __) => LinearProgressIndicator(
                   value: v,
                   minHeight: 1.5,
@@ -846,7 +845,7 @@ class _TopBar extends StatelessWidget {
                   ValueListenableBuilder<int>(
                     valueListenable: remaining,
                     builder: (_, s, __) => AnimatedDefaultTextStyle(
-                      duration: const Duration(milliseconds: 300),
+                      duration: AuraMotion.slow,
                       style: AuraType.digits(20, s <= 300 ? a.danger : a.ink,
                           weight: FontWeight.w500),
                       child: Text(_clock(s),
@@ -1024,7 +1023,7 @@ class _Cell extends StatelessWidget {
         customBorder: const CircleBorder(),
         onTap: onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
+          duration: AuraMotion.quick,
           alignment: Alignment.center,
           decoration: BoxDecoration(
             shape: BoxShape.circle,

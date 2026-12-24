@@ -5,6 +5,7 @@ import '../../../core/theme/aura.dart';
 import '../../../core/widgets/aura/aura_widgets.dart';
 import '../data/study_plan.dart';
 import '../data/study_plan_provider.dart';
+import '../../../core/theme/motion.dart';
 
 /// Shows the 2-step setup sheet on first launch, or allows editing from settings.
 Future<void> showStudyPlanSheet(
@@ -153,8 +154,8 @@ class _StudyPlanSheetState extends ConsumerState<_StudyPlanSheet> {
       padding: EdgeInsets.fromLTRB(
           AuraSpace.gutter, 0, AuraSpace.gutter, 16 + bottomInset),
       child: AnimatedSize(
-        duration: const Duration(milliseconds: 250),
-        curve: Curves.easeOutCubic,
+        duration: AuraMotion.normal,
+        curve: AuraMotion.curve,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

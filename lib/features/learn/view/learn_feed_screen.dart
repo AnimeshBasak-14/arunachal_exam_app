@@ -15,6 +15,7 @@ import '../data/card_photos.dart';
 import '../data/learn_deck.dart';
 import '../data/learn_progress.dart';
 import '../../streak/data/time_tracker.dart';
+import '../../../core/theme/motion.dart';
 
 /// Full-screen, swipe-up study feed. Short cards, instant feedback, and
 /// missed questions come back a few cards later (spaced retrieval), so the
@@ -120,11 +121,7 @@ class _LearnFeedScreenState extends ConsumerState<LearnFeedScreen> {
     if (widget.limit != null && index == _feed.length - 1) {
       Future.delayed(const Duration(milliseconds: 700), () {
         if (mounted && _pager.hasClients) {
-          _pager.animateToPage(
-            _feed.length,
-            duration: const Duration(milliseconds: 350),
-            curve: Curves.easeInOut,
-          );
+          glideToPage(context, _pager, _feed.length);
         }
       });
     }
@@ -384,7 +381,7 @@ class _TopicChip extends StatelessWidget {
         borderRadius: BorderRadius.circular(99),
         onTap: onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
+          duration: AuraMotion.quick,
           alignment: Alignment.center,
           margin: const EdgeInsets.symmetric(vertical: 3),
           padding: const EdgeInsets.symmetric(horizontal: 13),
@@ -479,9 +476,7 @@ class _CardPageState extends State<_CardPage>
     if (widget.photo == null) return;
     Future.delayed(const Duration(milliseconds: 320), () {
       if (!mounted || !_inner.hasClients) return;
-      _inner.animateTo(_inner.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 350),
-          curve: Curves.easeOutCubic);
+      glideTo(context, _inner, _inner.position.maxScrollExtent);
     });
   }
 
@@ -732,8 +727,8 @@ class _CardPageState extends State<_CardPage>
             ),
           ),
         AnimatedSize(
-          duration: const Duration(milliseconds: 250),
-          curve: Curves.easeOutCubic,
+          duration: AuraMotion.normal,
+          curve: AuraMotion.curve,
           child: _picked == null
               ? const SizedBox(width: double.infinity)
               : Padding(
@@ -778,7 +773,7 @@ class _CardPageState extends State<_CardPage>
             setState(() => _flipped = !_flipped);
           },
           child: AnimatedSwitcher(
-            duration: const Duration(milliseconds: 380),
+            duration: AuraMotion.slow,
             transitionBuilder: (child, anim) => AnimatedBuilder(
               animation: anim,
               child: child,
@@ -879,7 +874,7 @@ class _Option extends StatelessWidget {
       _OptState.dim => (a.hairline, Colors.transparent, a.inkFaint, null),
     };
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 220),
+      duration: AuraMotion.normal,
       decoration: BoxDecoration(
         color: fill,
         borderRadius: BorderRadius.circular(AuraSpace.radiusS),

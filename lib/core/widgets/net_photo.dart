@@ -6,6 +6,7 @@ import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/foundation.dart';
 import '../theme/aura.dart';
+import '../theme/motion.dart';
 
 /// Wikimedia asks apps to identify themselves; anonymous clients are
 /// throttled first.
@@ -124,8 +125,8 @@ class _NetPhotoState extends State<NetPhoto> {
       fit: widget.fit,
       memCacheWidth: widget.decodeWidth,
       filterQuality: FilterQuality.medium,
-      fadeInDuration: const Duration(milliseconds: 220),
-      fadeOutDuration: const Duration(milliseconds: 120),
+      fadeInDuration: AuraMotion.normal,
+      fadeOutDuration: AuraMotion.quick,
       placeholder: (_, __) => loading,
       errorWidget: (context, _, __) => _failed(context),
     );

@@ -2,6 +2,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../theme/aura.dart';
+import '../../theme/motion.dart';
 
 /// Page background: white in light mode, plain black in dark mode.
 class AuraBackground extends StatelessWidget {
@@ -182,8 +183,8 @@ class _GlassCardState extends State<GlassCard> {
     if (w.onTap == null) return card;
     return AnimatedScale(
       scale: _pressed && !MediaQuery.disableAnimationsOf(context) ? 0.985 : 1,
-      duration: const Duration(milliseconds: 140),
-      curve: Curves.easeOutCubic,
+      duration: AuraMotion.quick,
+      curve: AuraMotion.curve,
       child: card,
     );
   }
@@ -281,7 +282,7 @@ class SegmentedTabs extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       AnimatedDefaultTextStyle(
-                        duration: const Duration(milliseconds: 200),
+                        duration: AuraMotion.quick,
                         style: AuraType.sans(
                           14,
                           i == selected ? a.ink : a.inkFaint,
@@ -292,8 +293,8 @@ class SegmentedTabs extends StatelessWidget {
                       ),
                       const SizedBox(height: 6),
                       AnimatedContainer(
-                        duration: const Duration(milliseconds: 240),
-                        curve: Curves.easeOutCubic,
+                        duration: AuraMotion.normal,
+                        curve: AuraMotion.curve,
                         height: 1.6,
                         width: i == selected ? 22 : 0,
                         color: a.accent,

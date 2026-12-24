@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/theme/aura.dart';
 import '../../../core/widgets/aura/aura_widgets.dart';
+import '../../../core/theme/motion.dart';
 
 /// Page frame shared by the sign-in, account and profile forms: back button,
 /// serif title, quiet subtitle, then the form.
@@ -114,7 +115,7 @@ class FormError extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AnimatedSize(
-        duration: const Duration(milliseconds: 220),
+        duration: AuraMotion.normal,
         child: message == null
             ? const SizedBox(width: double.infinity)
             : Padding(

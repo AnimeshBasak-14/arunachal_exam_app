@@ -67,6 +67,24 @@ Future<void> pumpExam(WidgetTester tester,
 }
 
 void main() {
+  testWidgets('with reduced motion, Next jumps straight to the next question',
+      (tester) async {
+    phoneViewport(tester);
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await pumpExam(tester);
+
+    await tester.tap(find.text('Next'));
+    await tester.pump();
+    await tester.pump();
+
+    expect(tester.takeException(), isNull);
+    expect(
+        find.textContaining('Question 2', findRichText: true), findsOneWidget);
+    expect(find.text('Capital of Arunachal Pradesh?'), findsNothing);
+  });
+
   testWidgets('exam flow: answer, review palette, submit, see the right score',
       (tester) async {
     phoneViewport(tester);

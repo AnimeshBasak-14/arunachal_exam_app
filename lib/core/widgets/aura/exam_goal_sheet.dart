@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/exam_goals.dart';
 import '../../theme/aura.dart';
 import 'aura_widgets.dart';
+import '../../theme/motion.dart';
 
 Future<void> showExamGoalSheet(BuildContext context) {
   return showModalBottomSheet(
@@ -82,7 +83,7 @@ class ExamGoalList extends ConsumerWidget {
                         ),
                         AnimatedOpacity(
                           opacity: g.id == current.id ? 1 : 0,
-                          duration: const Duration(milliseconds: 180),
+                          duration: AuraMotion.quick,
                           child: Icon(CupertinoIcons.checkmark_alt,
                               size: 18, color: a.accent),
                         ),

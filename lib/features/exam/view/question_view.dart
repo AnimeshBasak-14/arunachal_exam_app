@@ -5,6 +5,7 @@ import '../../../core/services/question_repository.dart';
 import '../../../core/theme/aura.dart';
 import '../../../core/utils/math_utils.dart';
 import '../../../core/widgets/aura/aura_widgets.dart';
+import '../../../core/theme/motion.dart';
 
 /// Option text split into its letter and body: "(b) Rs. 60,000" -> b, "Rs. 60,000".
 class ParsedOption {
@@ -200,8 +201,8 @@ class OptionTile extends StatelessWidget {
         _ => null,
       },
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 240),
-        curve: Curves.easeOutCubic,
+        duration: AuraMotion.normal,
+        curve: AuraMotion.curve,
         decoration: BoxDecoration(
           color: fill,
           borderRadius: radius,
@@ -277,8 +278,8 @@ class _LetterRadio extends StatelessWidget {
     final wrong = state == OptionState.wrong;
     final color = wrong ? a.danger : a.accent;
     return AnimatedContainer(
-      duration: const Duration(milliseconds: 240),
-      curve: Curves.easeOutCubic,
+      duration: AuraMotion.normal,
+      curve: AuraMotion.curve,
       width: 30,
       height: 30,
       alignment: Alignment.center,
@@ -335,7 +336,7 @@ class _PassageState extends State<_Passage> {
                   onPressed: () => setState(() => _open = !_open),
                   icon: AnimatedRotation(
                     turns: _open ? 0.5 : 0,
-                    duration: const Duration(milliseconds: 220),
+                    duration: AuraMotion.normal,
                     child: Icon(CupertinoIcons.chevron_down,
                         size: 16, color: a.inkFaint),
                   ),
@@ -344,8 +345,8 @@ class _PassageState extends State<_Passage> {
             ),
           ),
           AnimatedSize(
-            duration: const Duration(milliseconds: 260),
-            curve: Curves.easeOutCubic,
+            duration: AuraMotion.normal,
+            curve: AuraMotion.curve,
             alignment: Alignment.topCenter,
             child: _open
                 ? Padding(

@@ -10,6 +10,7 @@ import '../../learn/data/learn_deck.dart';
 import '../../learn/data/topic_mapping.dart';
 import '../../shell/view/app_shell.dart';
 import '../../streak/view/coin_widgets.dart';
+import '../../../core/theme/motion.dart';
 
 class SubjectStat {
   final String subject;
@@ -299,8 +300,8 @@ class _SubjectBar extends StatelessWidget {
               ),
               TweenAnimationBuilder<double>(
                 tween: Tween(begin: 0, end: stat.accuracy),
-                duration: const Duration(milliseconds: 700),
-                curve: Curves.easeOutCubic,
+                duration: AuraMotion.slow,
+                curve: AuraMotion.curve,
                 builder: (_, v, __) => Container(
                   height: 6,
                   width: c.maxWidth * v,

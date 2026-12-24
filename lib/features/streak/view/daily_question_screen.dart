@@ -11,6 +11,7 @@ import '../data/coins.dart';
 import '../data/daily.dart';
 import '../data/day_key.dart';
 import '../data/time_tracker.dart';
+import '../../../core/theme/motion.dart';
 
 const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const _short = [
@@ -147,8 +148,8 @@ class DailyQuestionScreen extends ConsumerWidget {
           ),
         ),
       AnimatedSize(
-        duration: const Duration(milliseconds: 250),
-        curve: Curves.easeOutCubic,
+        duration: AuraMotion.normal,
+        curve: AuraMotion.curve,
         child: result == null
             ? const SizedBox(width: double.infinity)
             : Padding(

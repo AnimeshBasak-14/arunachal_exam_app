@@ -14,6 +14,7 @@ import '../../../core/services/service_providers.dart';
 import '../../../core/theme/aura.dart';
 import '../../../core/widgets/aura/aura_widgets.dart';
 import '../../streak/data/time_tracker.dart';
+import '../../../core/theme/motion.dart';
 
 class _Msg {
   final bool user;
@@ -104,10 +105,8 @@ class _ChatbotScreenState extends ConsumerState<ChatbotScreen> {
   }
 
   void _toBottom() => WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (_scroll.hasClients) {
-          _scroll.animateTo(_scroll.position.maxScrollExtent,
-              duration: const Duration(milliseconds: 280),
-              curve: Curves.easeOutCubic);
+        if (mounted && _scroll.hasClients) {
+          glideTo(context, _scroll, _scroll.position.maxScrollExtent);
         }
       });
 
